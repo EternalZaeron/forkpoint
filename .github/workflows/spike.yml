@@ -1,0 +1,20 @@
+name: spike
+on:
+  workflow_dispatch:
+  push:
+    paths: [spike/**, .github/workflows/spike.yml]
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: spike/install-virtax.sh
+      - run: spike/measure.sh
+      - if: always()
+        run: cat results/numbers.txt || true
+      - if: failure()
+        run: |
+          sudo journalctl --no-pager -n 120 -u 'virtax-*' || true
