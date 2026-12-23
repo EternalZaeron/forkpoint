@@ -17,8 +17,9 @@ const [wethPrice, deficit, proxy, events, accounts, indexed] = await Promise.all
   chain.readContract({ address: A.pool, abi: poolAbi, functionName: 'getReserveDeficit', args: [A.usdc] }).catch(() => null),
   fetch(process.env.PROXY_URL || 'http://127.0.0.1:8546', { signal: AbortSignal.timeout(1000) }).then((x) => x.json()).catch(() => ({})),
   chain.getContractEvents({ address: A.pool, abi: poolAbi, eventName: 'LiquidationCall', fromBlock: from, toBlock: head }),
-  Promise.all(Array.from({ length: N }, (_, i) =>
-    chain.readContract({ address: A.pool, abi: poolAbi, functionName: 'getUserAccountData', args: [borrower(i)] }))),
+  // one eth_call through Multicall3 for every borrower: the report must not starve the bot it watches
+  chain.multicall({ allowFailure: false, batchSize: 0, contracts: Array.from({ length: N }, (_, i) =>
+    ({ address: A.pool, abi: poolAbi, functionName: 'getUserAccountData', args: [borrower(i)] })) }),
   indexerBlock(),
 ]);
 

@@ -7,7 +7,7 @@
 #   forkpoint prepare STACK [K=V ...]        bring the stack up and capture it
 #   forkpoint run STACK FILE [-j N] [--keep] run the scenarios in FILE, each in its own copy
 #   forkpoint list                           captured stacks, and copies still running
-#   forkpoint clean                          remove the copies forkpoint left behind
+#   forkpoint clean [--all]                  remove the copies left behind; --all, everything unused
 #
 # A stack is a directory: stack.conf names its machines, start.sh ROLE brings one machine up,
 # act.sh is what a scenario can do to the stack, report.mjs says what a scenario did.
@@ -22,7 +22,7 @@ export PATH="$HOME/.local/bin:$PATH"
 STATE=${FORKPOINT_STATE:-$HOME/.forkpoint}
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 IMAGE=${FORKPOINT_IMAGE:-docker.io/library/node:22-bookworm}
-QUIET=${QUIET:-5}      # a copy has settled when its progress has not changed for this many seconds
+QUIET=${QUIET:-10}     # a copy has settled when its progress has not changed for this many seconds
 LIMIT=${LIMIT:-120}    # or when this many seconds have passed since the last step
 mkdir -p "$STATE"
 
@@ -138,8 +138,9 @@ cmd_prepare() {
   say "points: ${points[*]}"
 }
 
-forget_prepared() {   # the machines and network of an earlier prepare of the same stack
-  local m; for m in $(jq -r '.machines[].machine' "$1"); do remove_machine "$m" & done; wait
+forget_prepared() {   # the machines, points and network of an earlier prepare of the same stack
+  local m p; for m in $(jq -r '.machines[].machine' "$1"); do remove_machine "$m" & done; wait
+  for p in $(jq -r '.machines[].point' "$1"); do vx point remove "$p" >/dev/null 2>&1 & done; wait
   vx network remove "$(jq -r .network "$1")" >/dev/null 2>&1 || true
 }
 
@@ -188,7 +189,10 @@ scenario() {
   wait
   local rep; rep=$(on "$REPORT_ON")
   report() { vx machine exec "$rep" --no-terminal --timeout 20s --cwd /stack/app -- node report.mjs 2>>"$log" | tail -1; }
-  until vx machine exec "$rep" --no-terminal -- bash -c "$READY" 2>/dev/null; do sleep 0.05; done
+  until vx machine exec "$rep" --no-terminal --timeout 10s -- bash -c "$READY" 2>/dev/null; do
+    [ $(( $(now) - T )) -ge $(( LIMIT * 1000 )) ] && { finish_failed "not ready in ${LIMIT}s: $(vx machine get "$rep" | grep -i waiting)"; return; }
+    sleep 0.05
+  done
   ready=$(since "$T"); echo "ready at $ready ms" >> "$log"
   until base_r=$(report) && [ -n "$base_r" ]; do sleep 0.1; done
 
@@ -296,11 +300,22 @@ cmd_list() {
   vx machine list --json | jq -r '.machines[] | select(.name | startswith("fp-")) | "\(.id)  \(.name)  \(.phase)"'
 }
 
+# clean: the copies left behind. clean --all: also every machine, point and disk that no captured
+# stack and no tools disk needs any more, which gives the storage pool its room back.
 cmd_clean() {
-  local ids m n; ids=$(vx machine list --json | jq -r '.machines[] | select(.name | startswith("fp-")) | .id')
+  local ids m n p d keep_m keep_p
+  ids=$(vx machine list --json | jq -r '.machines[] | select(.name | startswith("fp-")) | .id')
   for m in $ids; do remove_machine "$m" & done; wait
   for n in $(vx network list --json | jq -r '.networks[] | select(.name | startswith("fp-")) | .id'); do vx network remove "$n" >/dev/null 2>&1 || true; done
-  say "removed $(wc -w <<<"$ids") machines"
+  say "removed $(wc -w <<<"$ids") copies"
+  [ "${1:-}" = --all ] || return 0
+  keep_m=$(cat "$STATE"/*.json 2>/dev/null | jq -r '.machines[].machine' | sort -u)
+  keep_p=$(cat "$STATE"/*.json 2>/dev/null | jq -r '.machines[].point' | sort -u)
+  for m in $(vx machine list --json | jq -r '.machines[].id'); do grep -qx "$m" <<<"$keep_m" || remove_machine "$m" & done; wait
+  for p in $(vx point list --json | jq -r '.points[].id'); do grep -qx "$p" <<<"$keep_p" || vx point remove "$p" >/dev/null 2>&1 & done; wait
+  # virtax refuses to remove a disk that a machine or a point still has, so trying them all is safe
+  for d in $(vx disk list --json | jq -r '.disks[].id'); do [ "$d" = "$(cat "$STATE/tools.disk" 2>/dev/null)" ] || vx disk remove "$d" >/dev/null 2>&1 & done; wait
+  say "left: $(vx machine list --json | jq '.machines | length') machines, $(vx point list --json | jq '.points | length') points, $(vx disk list --json | jq '.disks | length') disks"
 }
 
 case ${1:-} in

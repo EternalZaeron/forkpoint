@@ -16,6 +16,8 @@ for (const asset of [A.weth, A.usdc]) {
   await rpc('eth_getBalance', [src, 'latest']);
   await rpc('eth_getTransactionCount', [src, 'latest']);
 }
+// The report reads every borrower in one call through Multicall3: fetch its code now.
+await chain.multicall({ allowFailure: false, contracts: [{ address: A.pool, abi: poolAbi, functionName: 'getUserAccountData', args: [LIQUIDATOR] }] });
 // Aave 3.3 and later book what a liquidation cannot cover as the reserve's deficit.
 try { await chain.readContract({ address: A.pool, abi: poolAbi, functionName: 'getReserveDeficit', args: [A.usdc] }); } catch {}
 const id = await rpc('evm_snapshot');
