@@ -19,13 +19,24 @@ const at = { blockNumber: head };
 const [wethPrice, deficit, proxy, events, accounts, indexed] = await Promise.all([
   chain.readContract({ address: A.oracle, abi: oracleAbi, functionName: 'getAssetPrice', args: [A.weth], ...at }),
   chain.readContract({ address: A.pool, abi: poolAbi, functionName: 'getReserveDeficit', args: [A.usdc], ...at }).catch(() => null),
-  fetch(process.env.PROXY_URL || 'http://127.0.0.1:8546', { signal: AbortSignal.timeout(1000) }).then((x) => x.json()).catch(() => ({})),
+  proxyStats(),
   chain.getContractEvents({ address: A.pool, abi: poolAbi, eventName: 'LiquidationCall', fromBlock: from, toBlock: head }),
   // one eth_call through Multicall3 for every borrower: the report must not starve the bot it watches
   chain.multicall({ allowFailure: false, batchSize: 0, ...at, contracts: Array.from({ length: N }, (_, i) =>
     ({ address: A.pool, abi: poolAbi, functionName: 'getUserAccountData', args: [borrower(i)] })) }),
   indexerBlock(),
 ]);
+
+// The proxy's counts, misses above all. Under load it can be slow to answer: two tries, and null
+// (not 0) when neither answers, so that a missing count is never read as no misses.
+async function proxyStats() {
+  for (let i = 0; i < 2; i++) {
+    try {
+      return await fetch(process.env.PROXY_URL || 'http://127.0.0.1:8546', { signal: AbortSignal.timeout(4000) }).then((x) => x.json());
+    } catch {}
+  }
+  return {};
+}
 
 async function indexerBlock() {
   const client = new pg.Client({ host: process.env.PGHOST || '/var/run/postgresql', user: 'postgres',

@@ -28,6 +28,7 @@ const [byName, byOldAddress, internet] = await Promise.all([fromSrv('srv'), srvA
 console.log(JSON.stringify({
   lines: Number(read('/tmp/n') ?? 0),
   marks,
+  gaps: JSON.parse(read('/tmp/gaps') ?? '[]'),   // [when it ended, ms], each wait over 90 ms
   connection: conn,
   closed: read('/tmp/closed') !== null,
   error: read('/tmp/error'),

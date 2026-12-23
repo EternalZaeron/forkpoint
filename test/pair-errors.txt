@@ -1,0 +1,5 @@
+# Scenarios that must fail, each with an error in its result and nothing left of its copy.
+bad-step        mark a; frobnicate
+bad-machine     pause nosuch
+act-fails       mark
+cut-one         cut srv

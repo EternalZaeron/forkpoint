@@ -8,6 +8,8 @@
 #                          connection checks must fail there, or they could not tell.
 set -uo pipefail
 cd "$(dirname "$0")/.."
+export PATH="$HOME/.local/bin:$PATH"
+[ -f "$HOME/.virtax-state/env" ] && { set -a; . "$HOME/.virtax-state/env"; set +a; }
 STATE=${FORKPOINT_STATE:-$HOME/.forkpoint}
 if [ "${1:-}" = --control ]; then
   export FORKPOINT_SERVICE=0 FORKPOINT_NO_REMAP=1
@@ -35,6 +37,46 @@ check cut-and-heal "nothing comes while it is cut"                 "$(between cu
 check cut-and-heal "what was sent during the cut comes after heal" "$(between b end) >= 40 and (.closed | not)"
 check pause-srv    "nothing comes while srv is paused"             "$(between paused b) <= 1"
 check pause-srv    "it carries on once srv is resumed"             "$(between b end) >= 20"
+check kill-srv     "lines come while srv runs"                     "$(between a b) >= 20"
 check kill-srv     "nothing comes once srv is killed"              "$(between killed end) <= 1"
 jq -r '"\(.scenarios | length) copies at once in \(.wall_ms) ms"' "$sum"
+
+# Scenarios that must fail: forkpoint says so, and removes their copies all the same.
+out=$(bin/forkpoint run pair test/pair-errors.txt 2>&1)
+esum="$(sed -n 's/^results: //p' <<<"$out")/summary.json"
+must_fail() {   # must_fail SCENARIO WHAT TEXT-IN-ERROR
+  if jq -e --arg s "$1" --arg t "$3" '.scenarios[] | select(.name == $s) | .error // "" | contains($t)' "$esum" >/dev/null 2>&1 &&
+     ! vx machine list --json | jq -e --arg p "fp-$1-" '.machines[] | select(.name | startswith($p))' >/dev/null; then
+    printf '  ok    %-18s %s\n' "$1" "$2"
+  else printf '  FAIL  %-18s %s\n' "$1" "$2"; fails=$((fails + 1)); fi
+}
+must_fail bad-step    "an unknown step fails the scenario, and its copy goes"    "step failed: frobnicate"
+must_fail bad-machine "a step on a machine the stack has not fails it"          "step failed: pause nosuch"
+must_fail act-fails   "a step act.sh refuses fails it"                          "step failed: mark"
+must_fail cut-one     "cut with one machine fails it"                           "step failed: cut srv"
+
+# With two workers or more: machines moved to another worker while they run.
+if [ "$(vx node list --json | jq '[.. | objects | select(.kind? == "worker")] | length')" -ge 2 ]; then
+  out=$(bin/forkpoint run pair test/pair-cluster.txt 2>&1) || { echo "$out"; exit 1; }
+  sum="$(sed -n 's/^results: //p' <<<"$out")/summary.json"
+  moved() { echo "(.on_at_end.$1 != .on.$1)"; }
+  for s in move-srv move-cli move-both move-back; do
+    check $s "lines keep coming on the old connection after the move"  "$(between moved end) >= 40 and (.closed | not) and .error == null"
+    check $s "srv has had one connection, this copy's own"            ".srv_by_old_address.ever == 1"
+  done
+  check2() {   # like check, on the whole scenario rather than .after
+    if [ "$(jq -r --arg s "$1" ".scenarios[] | select(.name == \$s) | $3" "$sum")" = true ]; then printf '  ok    %-18s %s\n' "$1" "$2"
+    else printf '  FAIL  %-18s %s\n' "$1" "$2"; fails=$((fails + 1)); fi
+  }
+  check2 move-srv  "srv is on the other worker"               "$(moved srv) and ($(moved cli) | not)"
+  check2 move-cli  "cli is on the other worker"               "$(moved cli) and ($(moved srv) | not)"
+  check2 move-both "both are on the other worker"             "$(moved srv) and $(moved cli)"
+  check2 move-back "srv moved twice is back where it was"     "($(moved srv) | not)"
+  # How long the connection stood still for the move: the longest wait for a line in the move.
+  for s in move-srv move-cli move-both move-back; do
+    jq -r --arg s "$s" '.scenarios[] | select(.name == $s) | .after as $x | ($x.gaps // []) as $gs
+      | ([$gs[] | select((.[0] - .[1]) >= ($x.marks.a.at // 0) and (.[0] - .[1]) <= ($x.marks.moved.at // 0)) | .[1]] | max // 0) as $g
+      | "        \($s): the connection stood still for at most \($g) ms"' "$sum"
+  done
+fi
 [ "$fails" = 0 ] && echo "all passed" || { echo "$fails failed: $dir"; exit 1; }

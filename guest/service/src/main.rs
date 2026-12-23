@@ -86,7 +86,7 @@ async fn address() -> Option<Ipv4Addr> {
 
 async fn run(program: &str, args: &[&str], input: Option<&str>) -> Result<(), String> {
     let mut command = Command::new(program);
-    command.args(args).stdin(std::process::Stdio::piped());
+    command.args(args).stdin(std::process::Stdio::piped()).stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::piped());
     let mut child = command.spawn().map_err(|e| format!("{program}: {e}"))?;
     if let Some(mut stdin) = child.stdin.take() {
         stdin.write_all(input.unwrap_or("").as_bytes()).await.map_err(|e| format!("{program}: {e}"))?;
@@ -112,9 +112,20 @@ async fn translate(home: Ipv4Addr, now: Ipv4Addr, prefix: u8) -> Result<(), Stri
          chain in   {{ type nat hook input       priority  100; ip saddr {new} snat ip prefix to {old}; }}\n}}\n"
     );
     run("nft", &["-f", "-"], Some(&rules)).await?;
-    // The machine was held before the capture (forkpoint-net hold): it may talk now.
-    let _ = run("nft", &["delete", "table", "ip", "forkpoint_hold"], None).await;
+    release().await;
     Ok(())
+}
+
+/// The machine was held before the capture (forkpoint-net hold): it may talk now. Also when there
+/// is nothing to translate, or translating failed: a machine held for ever is worse than either.
+async fn release() {
+    let _ = run("nft", &["delete", "table", "ip", "forkpoint_hold"], None).await;
+}
+
+/// A line to init's log. A log that cannot be written must not end the service (panic = abort).
+fn say(line: std::fmt::Arguments) {
+    use std::io::Write;
+    let _ = writeln!(std::io::stdout(), "forkpoint-net: {line}");
 }
 
 impl Service {
@@ -124,7 +135,7 @@ impl Service {
         if kept.home.is_none() {
             kept.home = address().await;
             if let Some(home) = kept.home {
-                println!("forkpoint-net: this machine is {home}");
+                say(format_args!("this machine is {home}"));
             }
         }
     }
@@ -133,7 +144,8 @@ impl Service {
     async fn follow(self) {
         let started = Instant::now();
         let (Some(home), prefix) = ({ let k = self.0.lock().await; (k.home, k.prefix) }) else {
-            println!("forkpoint-net: started from a point, but it never saw its old address");
+            say(format_args!("started from a point, but it never saw its old address"));
+            release().await;
             return;
         };
         while started.elapsed() < NEW_ADDRESS_WITHIN {
@@ -149,11 +161,13 @@ impl Service {
                             kept.mapped_for = Some(now);
                             let took = started.elapsed().as_millis();
                             let (old, new) = (range(home, prefix), range(now, prefix));
-                            println!("forkpoint-net: {old} is kept on {new}, in {took} ms");
+                            say(format_args!("{old} is kept on {new}, in {took} ms"));
                             let said = format!("{{\"home\":\"{home}\",\"now\":\"{now}\",\"old\":\"{old}\",\"new\":\"{new}\",\"ms\":{took}}}\n");
                             let _ = std::fs::write(STATE, said);
                         }
-                        Err(why) => println!("forkpoint-net: could not translate {home} to {now}: {why}"),
+                        // Still held: better no traffic than traffic on the wrong addresses. No
+                        // /run/forkpoint-net either, so forkpoint fails the copy.
+                        Err(why) => say(format_args!("could not translate {home} to {now}: {why}")),
                     }
                     return;
                 }
@@ -161,7 +175,8 @@ impl Service {
             }
             tokio::time::sleep(Duration::from_millis(20)).await;
         }
-        println!("forkpoint-net: the address is still {home} after {NEW_ADDRESS_WITHIN:?}: same network, nothing to do");
+        say(format_args!("the address is still {home} after {NEW_ADDRESS_WITHIN:?}: same network, nothing to do"));
+        release().await;
     }
 }
 
@@ -170,7 +185,7 @@ impl Guest for Service {
     async fn configure(&self, request: Request<ConfigureRequest>) -> Result<Response<ConfigureAnswer>, Status> {
         let request = request.into_inner();
         let prefix = prefix_of(&request.config).unwrap_or(24);
-        println!("forkpoint-net: serving machine {}, its network a /{prefix}", request.machine);
+        say(format_args!("serving machine {}, its network a /{prefix}", request.machine));
         self.0.lock().await.prefix = prefix;
         self.remember().await;
         Ok(Response::new(ConfigureAnswer { configured: true }))

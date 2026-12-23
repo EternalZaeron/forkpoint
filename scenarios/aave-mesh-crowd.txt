@@ -1,0 +1,4 @@
+# More copies than the cluster has room for: 30 copies of the four-machine stack (150 GiB asked of
+# two workers). Copies wait for room with all of their machines or none; every one must still end,
+# and play the same crash the same way.
+crowd-{1..30}   price WETH -30

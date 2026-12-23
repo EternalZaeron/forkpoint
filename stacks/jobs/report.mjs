@@ -15,6 +15,8 @@ try {
 const stats = await fetch('http://127.0.0.1:8080/stats').then((r) => r.json());
 console.log(JSON.stringify({
   ...stats, left, db: left !== null,
-  done: left === 0,
+  // No "done" when the queue is empty: a worker that comes back with a batch it leased before can
+  // still pay after that. The copy has settled when nothing has changed for QUIET seconds, which
+  // is longer than a lease.
   progress: [stats.paid, stats.extra, stats.refused, left],
 }));

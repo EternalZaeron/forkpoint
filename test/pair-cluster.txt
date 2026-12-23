@@ -1,0 +1,5 @@
+# On a cluster of two workers or more: a running machine moved to another worker, live.
+move-srv        mark a; wait 1; move srv; mark moved; wait 3; mark end
+move-cli        mark a; wait 1; move cli; mark moved; wait 3; mark end
+move-both       mark a; wait 1; move srv; move cli; mark moved; wait 3; mark end
+move-back       mark a; wait 1; move srv; move srv; mark moved; wait 3; mark end
