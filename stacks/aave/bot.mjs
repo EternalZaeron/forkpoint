@@ -6,10 +6,12 @@ import { A, wallet, rpc, poolAbi, erc20Abi, db, sleep, log, LIQUIDATOR } from '.
 const pg = db();
 // Fund the bot: write its USDC balance straight into the token's storage (balances live at slot 9).
 const slot = keccak256(encodeAbiParameters([{ type: 'address' }, { type: 'uint256' }], [LIQUIDATOR, 9n]));
-await rpc('anvil_setStorageAt', [A.usdc, slot, toHex(10n ** 15n, { size: 32 })]); // 1e9 USDC
+// BOT_USDC sets how much the bot can spend, in dollars; a billion unless a scenario says less.
+const capital = BigInt(process.env.BOT_USDC || 1_000_000_000) * 10n ** 6n;
+await rpc('anvil_setStorageAt', [A.usdc, slot, toHex(capital, { size: 32 })]);
 await rpc('anvil_setBalance', [LIQUIDATOR, toHex(10n ** 21n)]);
 await wallet.writeContract({ account: LIQUIDATOR, address: A.usdc, abi: erc20Abi, functionName: 'approve', args: [A.pool, maxUint256], chain: undefined });
-log('bot ready', LIQUIDATOR);
+log('bot ready', LIQUIDATOR, 'capital', capital / 10n ** 6n, 'USDC');
 
 const tried = new Map();
 for (;;) {

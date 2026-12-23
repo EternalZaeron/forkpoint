@@ -6,9 +6,18 @@ import { A, chain, wallet, rpc, poolAbi, oracleAbi, erc20Abi, borrower, log, LIQ
 
 const MOCK = '0x60005460005260206000f3'; // returns storage slot 0 to any call, such as latestAnswer()
 const source = await chain.readContract({ address: A.oracle, abi: oracleAbi, functionName: 'getSourceOfAsset', args: [A.weth] });
-// A scenario puts its own price into slot 0 of the source; anvil would first fetch the slot's
-// mainnet value, which a copy with no way out cannot. Read it now, so it is in memory.
-await rpc('eth_getStorageAt', [source, '0x0', 'latest']);
+// A scenario puts its own price into slot 0 of an asset's price source; anvil would first fetch
+// the source's account and the slot's mainnet value, which a copy with no way out cannot. Read
+// them now for every asset a scenario can move, so they are in memory.
+for (const asset of [A.weth, A.usdc]) {
+  const src = await chain.readContract({ address: A.oracle, abi: oracleAbi, functionName: 'getSourceOfAsset', args: [asset] });
+  await rpc('eth_getStorageAt', [src, '0x0', 'latest']);
+  await rpc('eth_getCode', [src, 'latest']);
+  await rpc('eth_getBalance', [src, 'latest']);
+  await rpc('eth_getTransactionCount', [src, 'latest']);
+}
+// Aave 3.3 and later book what a liquidation cannot cover as the reserve's deficit.
+try { await chain.readContract({ address: A.pool, abi: poolAbi, functionName: 'getReserveDeficit', args: [A.usdc] }); } catch {}
 const id = await rpc('evm_snapshot');
 const price = await chain.readContract({ address: A.oracle, abi: oracleAbi, functionName: 'getAssetPrice', args: [A.weth] });
 await rpc('anvil_setCode', [source, MOCK]);

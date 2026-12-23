@@ -1,0 +1,18 @@
+# Scenarios for the Aave v3 stack: a name, then the steps, split by ';'.
+# A {a..b..c} makes one scenario per value. Prices move relative to the captured stack.
+
+# How deep can ETH fall before the bot stops keeping up?
+eth-{10..60..10}              price WETH -{10..60..10}
+
+# The same crash with the bot in trouble
+eth-30-bot-down               stop bot; price WETH -30
+eth-30-bot-slow               set bot TICK_MS=4000; price WETH -30
+eth-30-bot-thin               set bot BOT_USDC=250000; price WETH -30
+eth-30-bot-late               stop bot; price WETH -30; wait 8; start bot
+eth-30-indexer-down           stop indexer; price WETH -30
+
+# Crashes that come in steps
+eth-staged-15-30-45           price WETH -15; wait 3; price WETH -30; wait 3; price WETH -45
+
+# The debt side moves instead
+usdc-up-{5..15..5}            price USDC +{5..15..5}
