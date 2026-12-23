@@ -1,0 +1,46 @@
+  ok    keeps-connection   lines keep coming on the connection made before the capture
+  ok    keeps-connection   srv has had one connection, this copy's own
+  ok    keeps-connection   srv answers new connections at its old address and its name
+  ok    keeps-connection   the copy cannot reach the internet
+  ok    twin-1             lines keep coming on the connection made before the capture
+  ok    twin-1             srv has had one connection, this copy's own
+  ok    twin-1             srv answers new connections at its old address and its name
+  ok    twin-1             the copy cannot reach the internet
+  ok    twin-2             lines keep coming on the connection made before the capture
+  ok    twin-2             srv has had one connection, this copy's own
+  ok    twin-2             srv answers new connections at its old address and its name
+  ok    twin-2             the copy cannot reach the internet
+  ok    twin-3             lines keep coming on the connection made before the capture
+  ok    twin-3             srv has had one connection, this copy's own
+  ok    twin-3             srv answers new connections at its old address and its name
+  ok    twin-3             the copy cannot reach the internet
+  ok    cut-and-heal       nothing comes while it is cut
+  ok    cut-and-heal       what was sent during the cut comes after heal
+  ok    pause-srv          nothing comes while srv is paused
+  ok    pause-srv          it carries on once srv is resumed
+  ok    kill-srv           lines come while srv runs
+  ok    kill-srv           nothing comes once srv is killed
+7 copies at once in 18794 ms
+  ok    bad-step           an unknown step fails the scenario, and its copy goes
+  ok    bad-machine        a step on a machine the stack has not fails it
+  ok    act-fails          a step act.sh refuses fails it
+  ok    cut-one            cut with one machine fails it
+  ok    fallback           a copy the guest service did not answer for is translated from outside, and keeps its connection
+  ok    move-srv           lines keep coming on the old connection after the move
+  ok    move-srv           srv has had one connection, this copy's own
+  ok    move-cli           lines keep coming on the old connection after the move
+  ok    move-cli           srv has had one connection, this copy's own
+  ok    move-both          lines keep coming on the old connection after the move
+  ok    move-both          srv has had one connection, this copy's own
+  ok    move-back          lines keep coming on the old connection after the move
+  ok    move-back          srv has had one connection, this copy's own
+  ok    move-srv           srv is on the other worker
+  ok    move-cli           cli is on the other worker
+  ok    move-both          both are on the other worker
+  ok    move-back          srv moved twice is back where it was
+        move-srv: the connection stood still for at most 96 ms
+        move-cli: the connection stood still for at most 96 ms
+        move-both: the connection stood still for at most 145 ms
+        move-back: the connection stood still for at most 100 ms
+  ok    cleanup            no copy left: 0 machines, 0 disks, 0 networks
+all passed

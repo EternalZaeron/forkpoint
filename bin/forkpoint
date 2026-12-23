@@ -246,22 +246,26 @@ scenario() {
   if [ "${FORKPOINT_NO_REMAP:-0}" = 1 ]; then
     echo "addresses left as virtax gives them (FORKPOINT_NO_REMAP=1)" >> "$log"
   elif jq -e .guest_service "$state" >/dev/null; then
-    # The guest service in each machine does it; wait until every one says it has. One that has
-    # not said so in TRANSLATE_WAIT seconds (seen once in some 570 machines) is looked at, for
-    # the log, and then translated from outside, as without the service; the result says so.
-    local wait_tr=$(( ${TRANSLATE_WAIT:-15} * 1000 ))
+    # The guest service in each machine does it; wait until every one says it has. On a loaded
+    # cluster an exec can take longer than one try allows, so each try has 15 s, and the answer
+    # is asked for once more before giving up. A machine with no answer in TRANSLATE_WAIT seconds
+    # is looked at, for the log, and translated from outside, as without the service; the result
+    # names it.
+    local wait_tr=$(( ${TRANSLATE_WAIT:-30} * 1000 ))
     for i in $(seq 0 $((n - 1))); do
       [ "$wait_tr" -gt 0 ] || break   # TRANSLATE_WAIT=0: do not ask the service at all (a test)
-      until vx machine exec "${ids[$i]}" --no-terminal --timeout 5s -- cat /run/forkpoint-net > "$tmp/tr.$i" 2>/dev/null; do
+      until vx machine exec "${ids[$i]}" --no-terminal --timeout 15s -- cat /run/forkpoint-net > "$tmp/tr.$i" 2>/dev/null; do
         [ $(( $(now) - T0 )) -ge "$wait_tr" ] && { rm -f "$tmp/tr.$i"; break; }
         sleep 0.05
       done &
     done
     wait
     for i in $(seq 0 $((n - 1))); do
+      [ "$wait_tr" -gt 0 ] && [ ! -s "$tmp/tr.$i" ] &&
+        vx machine exec "${ids[$i]}" --no-terminal --timeout 30s -- cat /run/forkpoint-net > "$tmp/tr.$i" 2>/dev/null
       if [ -s "$tmp/tr.$i" ]; then cat "$tmp/tr.$i" >> "$log"; continue; fi
       mn=$(jq -r ".machines[$i].name" "$state")
-      echo "$mn: the guest service said nothing in ${TRANSLATE_WAIT:-15}s; translating from outside" >> "$log"
+      echo "$mn: no answer from the guest service in ${TRANSLATE_WAIT:-30}s; translating from outside" >> "$log"
       diagnose "${ids[$i]}" >> "$log" 2>&1
       vx machine exec "${ids[$i]}" --no-terminal --timeout 30s -- forkpoint-net remap "$old" "$base.0/24" \
           "$(jq -r ".machines[$i].address" "$state")" >> "$log" 2>&1 || { finish_failed "$mn was not translated"; return; }
@@ -279,9 +283,14 @@ scenario() {
   local translated='[]'   # what each guest service said it took; none without the service
   compgen -G "$tmp/tr.*" >/dev/null && translated=$(cat "$tmp"/tr.* | jq -sc 'map(.ms // empty)')
   # What a scenario does and how it is measured come from the stack's directory as it is now.
+  # Unpacked aside, then copied over: a second try never meets a half-written file.
+  local push='d=$(mktemp -d) && tar -xz -C "$d" && cp -f "$d"/* /stack/app/ && rm -rf "$d"'
   for i in $(seq 0 $((n - 1))); do
-    ( tar -C "$dir" -chzf - act.sh report.mjs | vx machine exec "${ids[$i]}" --no-terminal --timeout 30s --input -- tar -xz -C /stack/app \
-        && touch "$tmp/app.$i" ) 2>>"$log" &
+    ( for try in 1 2; do
+        tar -C "$dir" -chzf - act.sh report.mjs | vx machine exec "${ids[$i]}" --no-terminal --timeout 30s --input -- bash -c "$push" \
+          && { touch "$tmp/app.$i"; break; }
+        echo "giving machine $i the stack's files failed (try $try of 2)"
+      done ) >>"$log" 2>&1 &
   done
   wait
   for i in $(seq 0 $((n - 1))); do [ -e "$tmp/app.$i" ] || { finish_failed "could not give machine $i the stack's files"; return; }; done

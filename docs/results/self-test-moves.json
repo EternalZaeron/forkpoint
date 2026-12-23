@@ -1,0 +1,469 @@
+{
+  "stack": {
+    "stack": "pair",
+    "range": "10.96.196.0/24",
+    "network": "net_6dc7bc2f84f7d54973c4",
+    "up_ms": 4599,
+    "paused_ms": 42,
+    "captured_ms": 2780,
+    "guest_service": true,
+    "placed_on": "",
+    "machines": [
+      {
+        "name": "srv",
+        "address": "10.96.196.10",
+        "point": "pnt_e9ec6a0eff7226aab50e",
+        "disk": "dsk_d0a51d9b34cd0f705d0d",
+        "machine": "mch_02d8c0df0bc1a804d8e7"
+      },
+      {
+        "name": "cli",
+        "address": "10.96.196.11",
+        "point": "pnt_6a96c0df8503946c2b41",
+        "disk": "dsk_b6b9fab7cc41e36145e1",
+        "machine": "mch_ccd43449d4c2fd989b55"
+      }
+    ]
+  },
+  "parallel": 4,
+  "wall_ms": 10126,
+  "table": "lines|.after.lines\nclosed|.after.closed\ninternet|.after.internet\nsrv connections|.after.srv_by_old_address.ever",
+  "scenarios": [
+    {
+      "name": "move-back",
+      "steps": "mark a; wait 1; move srv; move srv; mark moved; wait 3; mark end",
+      "machines": 2,
+      "on": {
+        "srv": "worker-1",
+        "cli": "worker-0"
+      },
+      "on_at_end": {
+        "srv": "worker-1",
+        "cli": "worker-0"
+      },
+      "copies_running_ms": 1064,
+      "translated_in_guest_ms": [
+        192,
+        78
+      ],
+      "translated_from_outside": [],
+      "remapped_ms": 1265,
+      "copy_ready_ms": 1384,
+      "first_progress_ms": null,
+      "settled_ms": 1612,
+      "total_ms": 9675,
+      "reports": {
+        "answered": 1,
+        "missed": 0
+      },
+      "before": {
+        "lines": 65,
+        "marks": {},
+        "gaps": [
+          [
+            1798058144724,
+            92
+          ],
+          [
+            1798060260226,
+            681
+          ]
+        ],
+        "connection": "10.96.196.11:43204 10.96.196.10:9000",
+        "closed": false,
+        "error": null,
+        "srv_by_name": {
+          "ever": 1,
+          "open": 1
+        },
+        "srv_by_old_address": {
+          "ever": 1,
+          "open": 1
+        },
+        "internet": false,
+        "done": false,
+        "progress": 0
+      },
+      "after": {
+        "lines": 189,
+        "marks": {
+          "a": {
+            "lines": 66,
+            "at": 1798060262203
+          },
+          "moved": {
+            "lines": 98,
+            "at": 1798060263945
+          },
+          "end": {
+            "lines": 158,
+            "at": 1798060266983
+          }
+        },
+        "gaps": [
+          [
+            1798058144724,
+            92
+          ],
+          [
+            1798060260226,
+            681
+          ],
+          [
+            1798060263628,
+            100
+          ],
+          [
+            1798060263936,
+            96
+          ]
+        ],
+        "connection": "10.96.196.11:43204 10.96.196.10:9000",
+        "closed": false,
+        "error": null,
+        "srv_by_name": {
+          "ever": 1,
+          "open": 1
+        },
+        "srv_by_old_address": {
+          "ever": 1,
+          "open": 1
+        },
+        "internet": false,
+        "done": true,
+        "progress": 3
+      },
+      "new_deficit_usd": null
+    },
+    {
+      "name": "move-both",
+      "steps": "mark a; wait 1; move srv; move cli; mark moved; wait 3; mark end",
+      "machines": 2,
+      "on": {
+        "srv": "worker-0",
+        "cli": "worker-1"
+      },
+      "on_at_end": {
+        "srv": "worker-1",
+        "cli": "worker-0"
+      },
+      "copies_running_ms": 862,
+      "translated_in_guest_ms": [
+        165,
+        85
+      ],
+      "translated_from_outside": [],
+      "remapped_ms": 949,
+      "copy_ready_ms": 1088,
+      "first_progress_ms": null,
+      "settled_ms": 1737,
+      "total_ms": 9675,
+      "reports": {
+        "answered": 1,
+        "missed": 0
+      },
+      "before": {
+        "lines": 64,
+        "marks": {},
+        "gaps": [
+          [
+            1798058144724,
+            92
+          ],
+          [
+            1798060259892,
+            400
+          ],
+          [
+            1798060260458,
+            114
+          ]
+        ],
+        "connection": "10.96.196.11:43204 10.96.196.10:9000",
+        "closed": false,
+        "error": null,
+        "srv_by_name": {
+          "ever": 1,
+          "open": 1
+        },
+        "srv_by_old_address": {
+          "ever": 1,
+          "open": 1
+        },
+        "internet": false,
+        "done": false,
+        "progress": 0
+      },
+      "after": {
+        "lines": 196,
+        "marks": {
+          "a": {
+            "lines": 65,
+            "at": 1798060261854
+          },
+          "moved": {
+            "lines": 102,
+            "at": 1798060263810
+          },
+          "end": {
+            "lines": 162,
+            "at": 1798060266857
+          }
+        },
+        "gaps": [
+          [
+            1798058144724,
+            92
+          ],
+          [
+            1798060259892,
+            400
+          ],
+          [
+            1798060260458,
+            114
+          ],
+          [
+            1798060263397,
+            145
+          ]
+        ],
+        "connection": "10.96.196.11:43204 10.96.196.10:9000",
+        "closed": false,
+        "error": null,
+        "srv_by_name": {
+          "ever": 1,
+          "open": 1
+        },
+        "srv_by_old_address": {
+          "ever": 1,
+          "open": 1
+        },
+        "internet": false,
+        "done": true,
+        "progress": 3
+      },
+      "new_deficit_usd": null
+    },
+    {
+      "name": "move-cli",
+      "steps": "mark a; wait 1; move cli; mark moved; wait 3; mark end",
+      "machines": 2,
+      "on": {
+        "srv": "worker-1",
+        "cli": "worker-0"
+      },
+      "on_at_end": {
+        "srv": "worker-1",
+        "cli": "worker-1"
+      },
+      "copies_running_ms": 1064,
+      "translated_in_guest_ms": [
+        222,
+        89
+      ],
+      "translated_from_outside": [],
+      "remapped_ms": 1264,
+      "copy_ready_ms": 1380,
+      "first_progress_ms": null,
+      "settled_ms": 1751,
+      "total_ms": 9540,
+      "reports": {
+        "answered": 1,
+        "missed": 0
+      },
+      "before": {
+        "lines": 63,
+        "marks": {},
+        "gaps": [
+          [
+            1798058144724,
+            92
+          ],
+          [
+            1798060260169,
+            662
+          ],
+          [
+            1798060260771,
+            177
+          ]
+        ],
+        "connection": "10.96.196.11:43204 10.96.196.10:9000",
+        "closed": false,
+        "error": null,
+        "srv_by_name": {
+          "ever": 1,
+          "open": 1
+        },
+        "srv_by_old_address": {
+          "ever": 1,
+          "open": 1
+        },
+        "internet": false,
+        "done": false,
+        "progress": 0
+      },
+      "after": {
+        "lines": 188,
+        "marks": {
+          "a": {
+            "lines": 64,
+            "at": 1798060262167
+          },
+          "moved": {
+            "lines": 93,
+            "at": 1798060263651
+          },
+          "end": {
+            "lines": 154,
+            "at": 1798060266697
+          }
+        },
+        "gaps": [
+          [
+            1798058144724,
+            92
+          ],
+          [
+            1798060260169,
+            662
+          ],
+          [
+            1798060260771,
+            177
+          ],
+          [
+            1798060263546,
+            96
+          ]
+        ],
+        "connection": "10.96.196.11:43204 10.96.196.10:9000",
+        "closed": false,
+        "error": null,
+        "srv_by_name": {
+          "ever": 1,
+          "open": 1
+        },
+        "srv_by_old_address": {
+          "ever": 1,
+          "open": 1
+        },
+        "internet": false,
+        "done": true,
+        "progress": 3
+      },
+      "new_deficit_usd": null
+    },
+    {
+      "name": "move-srv",
+      "steps": "mark a; wait 1; move srv; mark moved; wait 3; mark end",
+      "machines": 2,
+      "on": {
+        "srv": "worker-0",
+        "cli": "worker-1"
+      },
+      "on_at_end": {
+        "srv": "worker-1",
+        "cli": "worker-1"
+      },
+      "copies_running_ms": 889,
+      "translated_in_guest_ms": [
+        165,
+        96
+      ],
+      "translated_from_outside": [],
+      "remapped_ms": 961,
+      "copy_ready_ms": 1114,
+      "first_progress_ms": null,
+      "settled_ms": 1601,
+      "total_ms": 9033,
+      "reports": {
+        "answered": 1,
+        "missed": 0
+      },
+      "before": {
+        "lines": 64,
+        "marks": {},
+        "gaps": [
+          [
+            1798058144724,
+            92
+          ],
+          [
+            1798060260026,
+            540
+          ],
+          [
+            1798060260457,
+            175
+          ]
+        ],
+        "connection": "10.96.196.11:43204 10.96.196.10:9000",
+        "closed": false,
+        "error": null,
+        "srv_by_name": {
+          "ever": 1,
+          "open": 1
+        },
+        "srv_by_old_address": {
+          "ever": 1,
+          "open": 1
+        },
+        "internet": false,
+        "done": false,
+        "progress": 0
+      },
+      "after": {
+        "lines": 183,
+        "marks": {
+          "a": {
+            "lines": 65,
+            "at": 1798060261845
+          },
+          "moved": {
+            "lines": 92,
+            "at": 1798060263274
+          },
+          "end": {
+            "lines": 152,
+            "at": 1798060266314
+          }
+        },
+        "gaps": [
+          [
+            1798058144724,
+            92
+          ],
+          [
+            1798060260026,
+            540
+          ],
+          [
+            1798060260457,
+            175
+          ],
+          [
+            1798060263256,
+            96
+          ]
+        ],
+        "connection": "10.96.196.11:43204 10.96.196.10:9000",
+        "closed": false,
+        "error": null,
+        "srv_by_name": {
+          "ever": 1,
+          "open": 1
+        },
+        "srv_by_old_address": {
+          "ever": 1,
+          "open": 1
+        },
+        "internet": false,
+        "done": true,
+        "progress": 3
+      },
+      "new_deficit_usd": null
+    }
+  ]
+}

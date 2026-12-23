@@ -1,0 +1,53 @@
+{
+  "stack": {
+    "stack": "pair",
+    "range": "10.96.196.0/24",
+    "network": "net_6dc7bc2f84f7d54973c4",
+    "up_ms": 4599,
+    "paused_ms": 42,
+    "captured_ms": 2780,
+    "guest_service": true,
+    "placed_on": "",
+    "machines": [
+      {
+        "name": "srv",
+        "address": "10.96.196.10",
+        "point": "pnt_e9ec6a0eff7226aab50e",
+        "disk": "dsk_d0a51d9b34cd0f705d0d",
+        "machine": "mch_02d8c0df0bc1a804d8e7"
+      },
+      {
+        "name": "cli",
+        "address": "10.96.196.11",
+        "point": "pnt_6a96c0df8503946c2b41",
+        "disk": "dsk_b6b9fab7cc41e36145e1",
+        "machine": "mch_ccd43449d4c2fd989b55"
+      }
+    ]
+  },
+  "parallel": 4,
+  "wall_ms": 3565,
+  "table": "lines|.after.lines\nclosed|.after.closed\ninternet|.after.internet\nsrv connections|.after.srv_by_old_address.ever",
+  "scenarios": [
+    {
+      "name": "act-fails",
+      "steps": "mark",
+      "error": "> mark\n/stack/app/act.sh: line 5: $2: unbound variable\nstep failed: mark"
+    },
+    {
+      "name": "bad-machine",
+      "steps": "pause nosuch",
+      "error": "> pause nosuch\nno machine nosuch\nstep failed: pause nosuch"
+    },
+    {
+      "name": "bad-step",
+      "steps": "mark a; frobnicate",
+      "error": "> frobnicate\nunknown step frobnicate\nstep failed: frobnicate"
+    },
+    {
+      "name": "cut-one",
+      "steps": "cut srv",
+      "error": "> cut srv\ncut takes two machines\nstep failed: cut srv"
+    }
+  ]
+}
