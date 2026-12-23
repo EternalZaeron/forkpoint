@@ -21,6 +21,7 @@ one() {
   rpc() { curl -s -m 10 -X POST -H 'content-type: application/json' --data "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"$1\",\"params\":$2}" "http://$ip:8545"; }
   until rpc eth_blockNumber '[]' | grep -q result; do sleep 0.05; done
   ready=$(since "$T")
+  local misses0; misses0=$(vx machine exec "$c" -- curl -s http://127.0.0.1:8546 | jq -r .misses)
   [ "$opt" = nobot ] && vx machine exec "$c" -- pkill -f bot.mjs || true
   local hex price shocked
   hex=$(rpc eth_call "[{\"to\":\"$ORACLE\",\"data\":\"0xb3596f07000000000000000000000000$WETH\"},\"latest\"]" | jq -r .result)
@@ -50,7 +51,7 @@ one() {
            coalesce(round(sum(greatest(debt - collateral, 0))/1e8),0)
     from positions;" > "$RUN/$name.pos"
   read -r nliq covered < "$RUN/$name.liq"; read -r left bad < "$RUN/$name.pos"
-  local misses; misses=$(vx machine exec "$c" -- curl -s http://127.0.0.1:8546 | jq -r .misses)
+  local misses; misses=$(( $(vx machine exec "$c" -- curl -s http://127.0.0.1:8546 | jq -r .misses) - misses0 ))
   printf '%-18s ETH -%2s%%  copy ready %5s ms  settled %6s ms  liquidations %3s  repaid $%9s  still liquidatable %3s  bad debt $%9s  mainnet misses %s\n' \
     "$name" "$drop" "$ready" "$settled" "$nliq" "$covered" "$left" "$bad" "$misses" | tee "$RUN/$name.txt"
   vx machine exec "$c" -- bash -c 'tail -40 /var/log/bot.log' > "$RUN/$name.bot.log" 2>&1
