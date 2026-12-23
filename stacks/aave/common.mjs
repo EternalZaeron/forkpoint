@@ -39,6 +39,16 @@ export const oracleAbi = parseAbi([
 export const borrower = (i) => getAddress('0x' + keccak256(encodePacked(['string', 'uint256'], ['forkpoint-borrower', BigInt(i)])).slice(26));
 export const LIQUIDATOR = borrower(1_000_000);
 
-export const db = () => new pg.Pool({ host: '/var/run/postgresql', user: 'postgres', database: 'postgres', max: 4 });
+// A query that has not answered in PG_TIMEOUT_MS fails, and pg throws its connection away, so
+// the next one opens a fresh connection instead of waiting on TCP to retry a dead one. A network
+// that was cut and healed again would otherwise stall the stack for as long as TCP backs off.
+// PG_TIMEOUT_MS=0 waits forever, as pg does by default.
+const PG_TIMEOUT = Number(process.env.PG_TIMEOUT_MS ?? 2000) || undefined;
+export const db = () => {
+  const pool = new pg.Pool({ host: process.env.PGHOST || '/var/run/postgresql', user: 'postgres', database: 'postgres', max: 4,
+    query_timeout: PG_TIMEOUT, connectionTimeoutMillis: PG_TIMEOUT, keepAlive: true });
+  pool.on('error', () => {}); // an idle connection that breaks is dropped; the next query opens another
+  return pool;
+};
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export const log = (...a) => console.log(new Date().toISOString(), ...a);

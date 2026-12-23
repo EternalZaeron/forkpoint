@@ -3,8 +3,9 @@
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
-apt-get install -y -qq --no-install-recommends postgresql postgresql-client curl git jq ca-certificates procps >/dev/null
+apt-get install -y -qq --no-install-recommends postgresql postgresql-client curl git jq ca-certificates procps nftables iproute2 >/dev/null
 curl -fsSL https://foundry.paradigm.xyz | bash >/dev/null 2>&1
 /root/.foundry/bin/foundryup >/dev/null 2>&1
 ln -sf /root/.foundry/bin/* /usr/local/bin/
-anvil --version; psql --version; node --version
+rm -rf /var/lib/apt/lists/*
+anvil --version; psql --version; node --version; nft --version

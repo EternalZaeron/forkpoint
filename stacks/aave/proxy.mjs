@@ -63,4 +63,4 @@ http.createServer((req, res) => {
     res.setHeader('content-type', 'application/json');
     res.end(JSON.stringify(out));
   });
-}).listen(PORT, '127.0.0.1');
+}).listen(PORT, process.env.PROXY_HOST || '127.0.0.1');

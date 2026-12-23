@@ -1,5 +1,5 @@
 // Follows Aave events on the fork into Postgres and keeps every position's health factor current.
-import { A, chain, poolAbi, db, sleep, log } from './common.mjs';
+import { A, chain, rpc, poolAbi, db, sleep, log } from './common.mjs';
 
 const pg = db();
 await pg.query(`create table if not exists positions (
@@ -8,7 +8,9 @@ await pg.query(`create table if not exists liquidations (
   tx text primary key, block bigint, borrower text, debt_covered numeric, collateral_seized numeric, liquidator text, at timestamptz default now())`);
 await pg.query(`create table if not exists cursor (id int primary key, block bigint)`);
 
-const start = BigInt(process.env.FROM_BLOCK || (await chain.getBlockNumber()));
+// From the block after the fork: anvil knows where it forked, wherever the indexer runs.
+const forkBlock = async () => BigInt((await rpc('anvil_nodeInfo')).forkConfig.forkBlockNumber) + 1n;
+const start = process.env.FROM_BLOCK ? BigInt(process.env.FROM_BLOCK) : await forkBlock();
 let { rows } = await pg.query('select block from cursor where id = 1');
 let next = rows.length ? BigInt(rows[0].block) + 1n : start;
 const known = new Set((await pg.query('select address from positions')).rows.map((r) => r.address));
@@ -28,7 +30,8 @@ async function refresh(block) {
         [all[i], col.toString(), debt.toString(), hf.toString(), block.toString()]);
     }
     await client.query('commit');
-  } finally { client.release(); }
+    client.release();
+  } catch (e) { client.release(true); throw e; } // a broken connection is not given back to the pool
 }
 
 for (;;) {

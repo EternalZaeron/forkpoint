@@ -1,26 +1,37 @@
-// What a scenario did to this stack, as one line of JSON. forkpoint reads it before the first
-// step and while the copy settles, and keeps the last one.
+// What a scenario did to this stack, as one line of JSON. forkpoint runs it before the first step
+// and while the copy settles, and keeps the last one.
+//
+// It asks only the chain. A scenario that freezes the database, kills the indexer or cuts the
+// network must not also blind the report: the borrowers are deterministic, and the liquidations
+// are events on the chain. The database is asked one thing, how far behind the indexer is, and
+// is given a second to answer.
 import { formatUnits } from 'viem';
-import { A, chain, poolAbi, oracleAbi, db } from './common.mjs';
+import pg from 'pg';
+import { A, chain, rpc, poolAbi, oracleAbi, borrower } from './common.mjs';
 
-const pg = db();
-// The truth comes from the chain, not from the stack's own database: a scenario that breaks the
-// indexer must not also blind the report. The database gives the list of borrowers to ask about,
-// and how far behind the indexer is.
-const { rows: [r] } = await pg.query(`select
-    (select coalesce(block, 0) from cursor where id = 1) as indexed,
-    (select count(*) from liquidations) as liquidations,
-    (select coalesce(sum(debt_covered), 0) from liquidations) as repaid,
-    (select coalesce(sum(collateral_seized), 0) from liquidations) as seized,
-    (select coalesce(json_agg(address), '[]') from positions) as addresses`);
-const [head, wethPrice, deficit, proxy, accounts] = await Promise.all([
-  chain.getBlockNumber(),
+const N = Number(process.env.N || 300);
+const from = BigInt((await rpc('anvil_nodeInfo')).forkConfig.forkBlockNumber) + 1n;
+const head = await chain.getBlockNumber();
+const [wethPrice, deficit, proxy, events, accounts, indexed] = await Promise.all([
   chain.readContract({ address: A.oracle, abi: oracleAbi, functionName: 'getAssetPrice', args: [A.weth] }),
   chain.readContract({ address: A.pool, abi: poolAbi, functionName: 'getReserveDeficit', args: [A.usdc] }).catch(() => null),
-  fetch('http://127.0.0.1:8546').then((x) => x.json()).catch(() => ({})),
-  Promise.all(r.addresses.map((user) =>
-    chain.readContract({ address: A.pool, abi: poolAbi, functionName: 'getUserAccountData', args: [user] }))),
+  fetch(process.env.PROXY_URL || 'http://127.0.0.1:8546', { signal: AbortSignal.timeout(1000) }).then((x) => x.json()).catch(() => ({})),
+  chain.getContractEvents({ address: A.pool, abi: poolAbi, eventName: 'LiquidationCall', fromBlock: from, toBlock: head }),
+  Promise.all(Array.from({ length: N }, (_, i) =>
+    chain.readContract({ address: A.pool, abi: poolAbi, functionName: 'getUserAccountData', args: [borrower(i)] }))),
+  indexerBlock(),
 ]);
+
+async function indexerBlock() {
+  const client = new pg.Client({ host: process.env.PGHOST || '/var/run/postgresql', user: 'postgres',
+    database: 'postgres', connectionTimeoutMillis: 1000, query_timeout: 1000 });
+  try {
+    await client.connect();
+    const { rows } = await client.query('select block from cursor where id = 1');
+    return rows.length ? Number(rows[0].block) : null;
+  } catch { return null; } finally { client.end().catch(() => {}); }
+}
+
 let borrowers = 0, liquidatable = 0, debt = 0n, underwater = 0n;
 for (const [col, d, , , , hf] of accounts) {
   if (d === 0n) continue;
@@ -28,21 +39,23 @@ for (const [col, d, , , , hf] of accounts) {
   if (hf < 10n ** 18n) liquidatable++;
   if (d > col) underwater += d - col;
 }
+let repaid = 0n, seized = 0n;
+for (const e of events) { repaid += e.args.debtToCover; seized += e.args.liquidatedCollateralAmount; }
 const usd = (base8) => Number(formatUnits(BigInt(base8), 8));
-const repaid = Number(formatUnits(BigInt(r.repaid), 6));
-const seizedEth = Number(formatUnits(BigInt(r.seized), 18));
+const seizedEth = Number(formatUnits(seized, 18));
+const repaidUsd = Number(formatUnits(repaid, 6));
 const deficitUsd = deficit === null ? null : Math.round(Number(formatUnits(deficit, 6)));
 const out = {
   block: Number(head),
-  indexer_lag: Number(head) - Number(r.indexed || 0),
+  indexer_lag: indexed === null ? null : Number(head) - indexed,   // null: the database did not answer
   weth_usd: usd(wethPrice),
   borrowers,
   liquidatable,
-  liquidations: Number(r.liquidations),
-  repaid_usd: Math.round(repaid),
+  liquidations: events.length,
+  repaid_usd: Math.round(repaidUsd),
   seized_eth: Number(seizedEth.toFixed(4)),
   // what the bot holds against what it paid, at the oracle price the scenario left
-  bot_profit_usd: Math.round(seizedEth * usd(wethPrice) - repaid),
+  bot_profit_usd: Math.round(seizedEth * usd(wethPrice) - repaidUsd),
   debt_usd: Math.round(usd(debt)),
   underwater_usd: Math.round(usd(underwater)),
   deficit_usd: deficitUsd,
@@ -50,7 +63,6 @@ const out = {
 };
 // forkpoint's contract: 'done' ends the wait at once; otherwise the wait ends when 'progress' has
 // not changed for a while. New blocks alone are not progress: a bot can mine reverts forever.
-out.done = out.indexer_lag === 0 && liquidatable === 0;
+out.done = liquidatable === 0;
 out.progress = [liquidatable, out.liquidations, deficitUsd];
 console.log(JSON.stringify(out));
-await pg.end();

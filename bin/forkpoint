@@ -1,18 +1,20 @@
 #!/usr/bin/env bash
-# forkpoint: bring a whole stack up once, capture it as a virtax point, then run scenarios against
-# it, each in its own copy of the running stack, all at once, with no way out to the internet.
+# forkpoint: bring a whole stack up once, capture all of its machines at one instant as virtax
+# points, then run scenarios against it, each in its own copy of the running stack, all at once,
+# with no way out to the internet.
 #
-#   forkpoint template                      the tools machine every stack starts from (once)
-#   forkpoint prepare STACK [K=V ...]       bring the stack up and capture it
-#   forkpoint run STACK FILE [-j N] [--keep] run the scenarios in FILE against the captured stack
-#   forkpoint list                          the captured stacks and the copies still running
-#   forkpoint clean                         remove the copies forkpoint left behind
+#   forkpoint template                       the disk every machine starts from (once)
+#   forkpoint prepare STACK [K=V ...]        bring the stack up and capture it
+#   forkpoint run STACK FILE [-j N] [--keep] run the scenarios in FILE, each in its own copy
+#   forkpoint list                           captured stacks, and copies still running
+#   forkpoint clean                          remove the copies forkpoint left behind
 #
-# A stack is a directory with three files: start.sh brings it up inside the machine, act.sh is
-# what a scenario can do to it, report.mjs says what a scenario did, as one line of JSON.
+# A stack is a directory: stack.conf names its machines, start.sh ROLE brings one machine up,
+# act.sh is what a scenario can do to the stack, report.mjs says what a scenario did.
 # A scenario file has one scenario a line, its name then its steps, split by ';':
-#   eth-30-no-bot   stop bot; price WETH -30
-# 'wait S' is a step forkpoint itself takes. A {a..b..c} in a line makes one scenario per value.
+#   eth-30-db-frozen   pause db; price WETH -30; wait 10; resume db
+# forkpoint takes these steps itself: wait S, pause M, resume M, kill M, cut M1 M2, heal M1 M2.
+# Any other step goes to act.sh. A {a..b..c} in a line makes one scenario per value.
 set -euo pipefail
 
 export PATH="$HOME/.local/bin:$PATH"
@@ -20,8 +22,7 @@ export PATH="$HOME/.local/bin:$PATH"
 STATE=${FORKPOINT_STATE:-$HOME/.forkpoint}
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 IMAGE=${FORKPOINT_IMAGE:-docker.io/library/node:22-bookworm}
-CPUS=${CPUS:-4}; MEMORY=${MEMORY:-4G}
-QUIET=${QUIET:-5}      # a copy has settled when its report has not changed for this many seconds
+QUIET=${QUIET:-5}      # a copy has settled when its progress has not changed for this many seconds
 LIMIT=${LIMIT:-120}    # or when this many seconds have passed since the last step
 mkdir -p "$STATE"
 
@@ -30,170 +31,280 @@ since() { echo $(( $(now) - $1 )); }
 say() { echo "$*" >&2; }
 die() { say "forkpoint: $*"; exit 1; }
 disk_of() { vx point get "$1" --json | jq -r '.. | .disk? // empty' | grep '^dsk_' | head -1; }
-stack_dir() { [ -d "$1" ] && (cd "$1" && pwd) || { [ -d "$ROOT/stacks/$1" ] && echo "$ROOT/stacks/$1"; } || die "no stack $1"; }
-network() {
-  [ -s "$STATE/net.id" ] || vx network create --name forkpoint --json | jq -r .id > "$STATE/net.id"
-  cat "$STATE/net.id"
+stack_dir() {
+  if [ -d "$1" ]; then (cd "$1" && pwd); elif [ -d "$ROOT/stacks/$1" ]; then echo "$ROOT/stacks/$1"; else die "no stack $1"; fi
 }
-# A copy is thrown away, so it is ended at once rather than asked to shut down.
-remove_machine() {
+# stack.conf: MACHINES="name:cpus:memory ...", REPORT_ON, READY, ENV, ROUTE_<verb>
+load_stack() {
+  MACHINES=""; REPORT_ON=""; READY="true"; ENV=""
+  # shellcheck disable=SC1091
+  . "$1/stack.conf"
+  [ -n "$MACHINES" ] || die "$1/stack.conf names no MACHINES"
+  REPORT_ON=${REPORT_ON:-${MACHINES%%:*}}
+}
+# A network of its own, on a free 10.96.K.0/24: virtax refuses a range another network holds,
+# so the cluster itself keeps two copies from taking the same one.
+new_network() {
+  local name=$1 k answer id
+  for k in $(shuf -i 1-250); do
+    answer=$(vx network create --name "$name" --range "10.96.$k.0/24" --json 2>&1) || true
+    if id=$(jq -er .id <<<"$answer" 2>/dev/null); then echo "$id 10.96.$k"; return; fi
+    grep -q conflict <<<"$answer" || die "network: $answer"
+  done
+  die "no free range"
+}
+remove_machine() {   # a copy is thrown away, so it is ended at once rather than asked to shut down
+  vx machine resume "$1" >/dev/null 2>&1 || true
   vx machine stop "$1" --force --wait >/dev/null 2>&1 || true
   vx machine remove "$1" --disks all >/dev/null 2>&1 || true
 }
+# Create a machine and print its id, waiting for room when the cluster has none.
+create() {
+  local answer id
+  while :; do
+    answer=$(vx machine create --json "$@" 2>&1) || true
+    id=$(jq -r '.id // empty' <<<"$answer" 2>/dev/null) || true
+    [ -n "$id" ] && { echo "$id"; return; }
+    grep -q exhausted <<<"$answer" || { say "$answer"; return 1; }
+    sleep 2
+  done
+}
 
 cmd_template() {
-  local T d m p; T=$(now)
-  d=$(vx disk from-image "$IMAGE" --name tools-boot --json | jq -r .id); vx disk wait "$d" >/dev/null
+  local T d m net; T=$(now)
+  read -r net _ < <(new_network forkpoint-template)
+  d=$(vx disk from-image "$IMAGE" --name tools --json | jq -r .id); vx disk wait "$d" >/dev/null
   say "image to disk: $(since $T) ms"
-  m=$(vx machine create "$d" --name tools --cpus "$CPUS" --memory "$MEMORY" --net eth0="$(network)" --json -- sleep infinity | jq -r .id)
+  m=$(create "$d" --name tools --cpus 4 --memory 4G --net eth0="$net" -- sleep infinity)
   vx machine wait "$m" running >/dev/null
   vx machine exec "$m" --no-terminal --input -- bash -s < "$ROOT/stacks/tools/install.sh"
-  say "tools installed: $(since $T) ms"
-  p=$(vx machine capture "$m" --name tools --json | jq -r .id); vx point wait "$p" >/dev/null
-  echo "$p" > "$STATE/tools.point"; echo "$m" > "$STATE/tools.machine"
-  vx machine stop "$m" >/dev/null
-  say "tools point $p: $(since $T) ms"
+  vx machine stop "$m" --wait >/dev/null; vx machine remove "$m" >/dev/null   # the disk stays
+  vx network remove "$net" >/dev/null
+  echo "$d" > "$STATE/tools.disk"
+  say "tools disk $d: $(since $T) ms"
 }
 
 cmd_prepare() {
-  local dir name tools T m p; dir=$(stack_dir "${1:?stack}"); shift; name=$(basename "$dir")
-  tools=$(cat "$STATE/tools.point" 2>/dev/null) || die "run 'forkpoint template' first"
+  local dir name tools T net base i spec mn cpus mem envs=() ids=() points=() Tp kv m
+  dir=$(stack_dir "${1:?stack}"); shift; name=$(basename "$dir"); load_stack "$dir"
+  tools=$(cat "$STATE/tools.disk" 2>/dev/null) || die "run 'forkpoint template' first"
+  for kv in $ENV "$@"; do envs+=(--env "$kv"); done
   T=$(now)
-  m=$(vx machine create "$(vx disk copy "$(disk_of "$tools")" --name "$name-boot" --json | jq -r .id)" \
-        --point "$tools" --name "$name" --net eth0="$(network)" --json | jq -r .id)
-  vx machine wait "$m" running >/dev/null
-  tar -C "$dir" -czf - --exclude node_modules . |
-    vx machine exec "$m" --no-terminal --input -- bash -c 'mkdir -p /stack/app && tar -xz -C /stack/app'
-  local envs=(); for kv in "$@"; do envs+=(--env "$kv"); done
-  vx machine exec "$m" --no-terminal "${envs[@]}" -- bash /stack/app/start.sh
-  say "$name up in $(since $T) ms"
-  T=$(now)
-  p=$(vx machine capture "$m" --name "$name" --json | jq -r .id); vx point wait "$p" >/dev/null
-  say "captured in $(since $T) ms: $p"
-  echo "$p" > "$STATE/$name.point"
-  [ -s "$STATE/$name.machine" ] && [ "$(cat "$STATE/$name.machine")" != "$m" ] && remove_machine "$(cat "$STATE/$name.machine")"
-  echo "$m" > "$STATE/$name.machine"; vx machine stop "$m" >/dev/null
-}
-
-# Expand one line of a scenario file into scenarios: the first {a..b..c} in it is replaced, in
-# every place it appears, by each of its values in turn.
-expand() {
-  local line=$1 brace values v
-  brace=$(grep -o '{[^}]*\.\.[^}]*}' <<<"$line" | head -1) || true
-  if [ -z "$brace" ]; then echo "$line"; return; fi
-  values=$(eval "echo $brace")
-  for v in $values; do expand "${line//"$brace"/$v}"; done
-}
-
-# One scenario in one copy. Writes OUT/NAME.json.
-scenario() {
-  local name=$1 steps=$2 out=$3 point=$4 boot=$5 net=$6 keep=$7 dir=$8
-  local T d c ready base last cur log="$out/$name.log"
-  local Td Tm; T=$(now)
-  d=$(vx disk copy "$boot" --name "fp-$name-boot" --json | jq -r .id); Td=$(since "$T")
-  # The cluster admits as many copies as its workers have room for; the rest wait their turn.
-  local answer waited=0
-  until answer=$(vx machine create "$d" --point "$point" --name "fp-$name" --net eth0="$net" --egress eth0=none --json 2>&1) &&
-        c=$(jq -er .id <<<"$answer" 2>/dev/null); do
-    if grep -q exhausted <<<"$answer"; then waited=1; sleep 2; continue; fi
-    echo "$answer" >> "$log"
-    jq -nc --arg name "$name" --arg steps "$steps" --arg error "$answer" '{name: $name, steps: $steps, error: $error}' > "$out/$name.json"
-    vx disk remove "$d" >/dev/null 2>&1 || true
-    return
+  read -r net base < <(new_network "$name")
+  i=0
+  for spec in $MACHINES; do
+    IFS=: read -r mn cpus mem <<<"$spec"
+    ids+=("$(create "$(vx disk copy "$tools" --name "$name-$mn-boot" --json | jq -r .id)" --name "$name-$mn" \
+              --cpus "$cpus" --memory "$mem" --net eth0="$net:$base.$((10 + i))" --known-as eth0="$mn" "${envs[@]}" -- sleep infinity)")
+    i=$((i + 1))
   done
-  [ $waited = 1 ] && T=$(now)   # time the copy from when the cluster took it, not from the queue
-  vx machine wait "$c" running >/dev/null; Tm=$(since "$T")
-  # What a scenario does and how it is measured come from the stack's directory as it is now, so
-  # they can change without preparing the stack again.
-  tar -C "$dir" -czf - act.sh report.mjs |
-    vx machine exec "$c" --no-terminal --input -- tar -xz -C /stack/app 2>>"$log"
-  report() { vx machine exec "$c" --no-terminal --cwd /stack/app -- node report.mjs 2>>"$log" | tail -1; }
-  # Ready: the chain and the database answer inside the copy.
-  until vx machine exec "$c" --no-terminal -- bash -c 'cast block-number >/dev/null 2>&1 && pg_isready -q' 2>/dev/null; do sleep 0.05; done
-  ready=$(since "$T")
-  until base=$(report) && [ -n "$base" ]; do sleep 0.1; done
+  for m in "${ids[@]}"; do
+    vx machine wait "$m" running >/dev/null
+    tar -C "$dir" -chzf - --exclude node_modules . |
+      vx machine exec "$m" --no-terminal --input -- bash -c 'mkdir -p /stack/app && tar -xz -C /stack/app'
+    vx machine exec "$m" --no-terminal --input -- bash -c 'cat > /usr/local/sbin/forkpoint-net && chmod +x /usr/local/sbin/forkpoint-net' \
+      < "$ROOT/guest/forkpoint-net"
+  done
+  i=0
+  for spec in $MACHINES; do
+    mn=${spec%%:*}
+    vx machine exec "${ids[$i]}" --no-terminal -- bash /stack/app/start.sh "$mn" || die "$mn did not come up"
+    i=$((i + 1))
+  done
+  say "$name up in $(since $T) ms"
+
+  # One instant for the whole stack: every machine is paused before any is captured, so no
+  # machine runs on past the others. What one sent another in that moment is still in its
+  # kernel, unacknowledged, and TCP sends it again in the copies.
+  T=$(now)
+  for m in "${ids[@]}"; do vx machine pause "$m" >/dev/null & done; wait
+  Tp=$(since "$T")
+  local tmp; tmp=$(mktemp -d)
+  for i in "${!ids[@]}"; do (vx machine capture "${ids[$i]}" --name "$name" --json | jq -r .id > "$tmp/$i") & done; wait
+  for i in "${!ids[@]}"; do points+=("$(cat "$tmp/$i")"); vx point wait "${points[$i]}" >/dev/null; done
+  say "paused ${#ids[@]} machines in $Tp ms, captured them in $(since $T) ms"
+
+  [ -s "$STATE/$name.json" ] && forget_prepared "$STATE/$name.json"
+  i=0; local machines="[]"
+  for spec in $MACHINES; do
+    mn=${spec%%:*}
+    machines=$(jq -c --arg n "$mn" --arg a "$base.$((10 + i))" --arg p "${points[$i]}" --arg d "$(disk_of "${points[$i]}")" --arg m "${ids[$i]}" \
+      '. + [{name: $n, address: $a, point: $p, disk: $d, machine: $m}]' <<<"$machines")
+    i=$((i + 1))
+  done
+  jq -n --arg s "$name" --arg r "$base.0/24" --arg net "$net" --argjson m "$machines" --argjson pause "$Tp" \
+    '{stack: $s, range: $r, network: $net, paused_ms: $pause, machines: $m}' > "$STATE/$name.json"
+  for m in "${ids[@]}"; do (vx machine resume "$m" >/dev/null; vx machine stop "$m" >/dev/null) & done; wait
+  say "points: ${points[*]}"
+}
+
+forget_prepared() {   # the machines and network of an earlier prepare of the same stack
+  local m; for m in $(jq -r '.machines[].machine' "$1"); do remove_machine "$m" & done; wait
+  vx network remove "$(jq -r .network "$1")" >/dev/null 2>&1 || true
+}
+
+# Expand one line of a scenario file: the first {a..b..c} or {x,y,z} in it is replaced, in every place it
+# appears, by each of its values in turn.
+expand() {
+  local line=$1 brace v
+  brace=$(grep -oE '\{[^}]*(\.\.|,)[^}]*\}' <<<"$line" | head -1) || true
+  if [ -z "$brace" ]; then echo "$line"; return; fi
+  for v in $(eval "echo $brace"); do expand "${line//"$brace"/$v}"; done
+}
+
+# One scenario in one copy of the whole stack. Writes OUT/NAME.json.
+scenario() {
+  name=$1; steps=$2; out=$3; dir=$4; keep=$5; state=$6
+  log="$out/$name.log"; ids=(); net=""
+  local T base old n i m Tcopy Tremap ready base_r cur last tmp
+  load_stack "$dir"
+  T=$(now)
+  read -r net base < <(new_network "fp-$name")
+  old=$(jq -r .range "$state"); n=$(jq '.machines | length' "$state")
+  tmp=$(mktemp -d)
+  for i in $(seq 0 $((n - 1))); do
+    (
+      mn=$(jq -r ".machines[$i].name" "$state"); a=$(jq -r ".machines[$i].address" "$state")
+      d=$(vx disk copy "$(jq -r ".machines[$i].disk" "$state")" --name "fp-$name-$mn" --json | jq -r .id)
+      create "$d" --point "$(jq -r ".machines[$i].point" "$state")" --name "fp-$name-$mn" \
+        --net eth0="$net:$base.${a##*.}" --known-as eth0="$mn" --egress eth0=none > "$tmp/$i" 2>>"$log"
+    ) &
+  done
+  wait
+  for i in $(seq 0 $((n - 1))); do ids+=("$(cat "$tmp/$i")"); done
+  for i in $(seq 0 $((n - 1))); do [ -n "${ids[$i]}" ] || { finish_failed "copy of machine $i failed"; return; }; done
+  for m in "${ids[@]}"; do vx machine wait "$m" running >/dev/null & done; wait
+  Tcopy=$(since "$T")
+  # Every machine keeps the addresses of the instant it was captured, before anything else.
+  for i in $(seq 0 $((n - 1))); do
+    vx machine exec "${ids[$i]}" --no-terminal -- forkpoint-net remap "$old" "$base.0/24" "$(jq -r ".machines[$i].address" "$state")" 2>>"$log" &
+  done
+  wait
+  Tremap=$(since "$T"); echo "copies running at $Tcopy ms, remapped at $Tremap ms" >> "$log"
+  # What a scenario does and how it is measured come from the stack's directory as it is now.
+  for m in "${ids[@]}"; do
+    tar -C "$dir" -chzf - act.sh report.mjs | vx machine exec "$m" --no-terminal --input -- tar -xz -C /stack/app 2>>"$log" &
+  done
+  wait
+  local rep; rep=$(on "$REPORT_ON")
+  report() { vx machine exec "$rep" --no-terminal --timeout 20s --cwd /stack/app -- node report.mjs 2>>"$log" | tail -1; }
+  until vx machine exec "$rep" --no-terminal -- bash -c "$READY" 2>/dev/null; do sleep 0.05; done
+  ready=$(since "$T"); echo "ready at $ready ms" >> "$log"
+  until base_r=$(report) && [ -n "$base_r" ]; do sleep 0.1; done
+
+  local s verb args target
   IFS=';' read -ra parts <<<"$steps"
   for s in "${parts[@]}"; do
     s=$(xargs <<<"$s"); [ -z "$s" ] && continue
-    echo "> $s" >> "$log"
-    if [[ $s == wait\ * ]]; then sleep "${s#wait }"; continue; fi
+    echo "> $s" >> "$log"; verb=${s%% *}; args=${s#"$verb"}
     # shellcheck disable=SC2086
-    vx machine exec "$c" --no-terminal -- bash /stack/app/act.sh $s >> "$log" 2>&1 || echo "step failed: $s" >> "$log"
+    set -- $args
+    case $verb in
+      wait)   sleep "$1" ;;
+      pause)  vx machine pause "$(on "$1")" >/dev/null ;;
+      resume) vx machine resume "$(on "$1")" >/dev/null; vx machine wait "$(on "$1")" running >/dev/null ;;
+      kill)   vx machine stop "$(on "$1")" --force >/dev/null ;;
+      cut|heal)
+        vx machine exec "$(on "$1")" --no-terminal -- forkpoint-net "$verb" "$(addr_old "$2")" "$(addr_new "$2")" >> "$log" 2>&1
+        vx machine exec "$(on "$2")" --no-terminal -- forkpoint-net "$verb" "$(addr_old "$1")" "$(addr_new "$1")" >> "$log" 2>&1 ;;
+      *)
+        target=$(eval "echo \"\${ROUTE_$verb:-$REPORT_ON}\""); [ "$target" = '$1' ] && target=$1
+        vx machine exec "$(on "$target")" --no-terminal -- bash /stack/app/act.sh "$verb" "$@" >> "$log" 2>&1 || echo "step failed: $s" >> "$log" ;;
+    esac
   done
-  # Settled: the stack's report says it is done, or its progress has not changed for QUIET seconds.
-  local T2 changed p lastp; T2=$(now); changed=$T2; last=$base; lastp=$(jq -c .progress <<<"$base")
+
+  # Settled: the report says done, or its progress has not changed for QUIET seconds.
+  # first_progress: from the last step to the first change against the first report after it.
+  local T2 changed p lastp="" first=""; T2=$(now); changed=$T2; last=$base_r
   while :; do
-    cur=$(report) || cur=""; [ -n "$cur" ] || { sleep 0.2; continue; }
-    last=$cur; p=$(jq -c .progress <<<"$cur")
-    [ "$p" != "$lastp" ] && { lastp=$p; changed=$(now); }
-    jq -e .done <<<"$cur" >/dev/null && { changed=$(now); break; }
+    cur=$(report) || cur=""
+    if [ -n "$cur" ]; then
+      last=$cur; p=$(jq -c .progress <<<"$cur")
+      if [ -z "$lastp" ]; then lastp=$p
+      elif [ "$p" != "$lastp" ]; then lastp=$p; changed=$(now); first=${first:-$changed}; fi
+      jq -e .done <<<"$cur" >/dev/null && { changed=$(now); break; }
+    fi
     [ $(( $(now) - changed )) -ge $(( QUIET * 1000 )) ] && break
     [ $(( $(now) - T2 )) -ge $(( LIMIT * 1000 )) ] && { echo "did not settle in ${LIMIT}s" >> "$log"; break; }
     sleep 1
   done
-  jq -nc --arg name "$name" --arg steps "$steps" --argjson before "$base" --argjson after "$last" \
-     --argjson disk "$Td" --argjson running "$Tm" --argjson ready "$ready" --argjson settled "$(( changed - T2 ))" --argjson total "$(since "$T")" \
-     '{name: $name, steps: $steps, disk_copied_ms: $disk, machine_running_ms: $running, copy_ready_ms: $ready, settled_ms: $settled, total_ms: $total,
-       before: $before, after: $after,
+  jq -nc --arg name "$name" --arg steps "$steps" --argjson before "$base_r" --argjson after "$last" \
+     --argjson copied "$Tcopy" --argjson remapped "$Tremap" --argjson ready "$ready" \
+     --argjson settled "$(( changed - T2 ))" --argjson total "$(since "$T")" --argjson machines "$n" \
+     --argjson first "$([ -n "$first" ] && echo $(( first - T2 )) || echo null)" \
+     '{name: $name, steps: $steps, machines: $machines, copies_running_ms: $copied, remapped_ms: $remapped,
+       copy_ready_ms: $ready, first_progress_ms: $first, settled_ms: $settled, total_ms: $total, before: $before, after: $after,
        new_deficit_usd: (if $after.deficit_usd == null then null else $after.deficit_usd - $before.deficit_usd end)}' \
      > "$out/$name.json"
-  vx machine exec "$c" --no-terminal -- bash -c 'tail -n 30 /var/log/bot.log' > "$out/$name.bot.log" 2>&1 || true
-  [ "$keep" = 1 ] || remove_machine "$c"
+  for i in $(seq 0 $((n - 1))); do
+    vx machine exec "${ids[$i]}" --no-terminal -- bash -c 'tail -n 15 $(ls /var/log/*.log | grep -vE "fontconfig|dpkg|alternatives|apt") 2>/dev/null' \
+      > "$out/$name.$(jq -r ".machines[$i].name" "$state").log" 2>&1 || true
+  done
+  [ "$keep" = 1 ] && return
+  for m in "${ids[@]}"; do remove_machine "$m" & done; wait
+  vx network remove "$net" >/dev/null 2>&1 || true
+}
+# Helpers for scenario(), which runs in its own subshell: they read its variables.
+on() { local i; for i in "${!ids[@]}"; do [ "$(jq -r ".machines[$i].name" "$state")" = "$1" ] && { echo "${ids[$i]}"; return; }; done; die "no machine $1"; }
+addr_old() { jq -r --arg n "$1" '.machines[] | select(.name == $n) | .address' "$state"; }
+addr_new() { local a; a=$(addr_old "$1"); echo "$base.${a##*.}"; }
+finish_failed() {
+  echo "$1" >> "$log"
+  jq -nc --arg name "$name" --arg steps "$steps" --arg error "$(tail -3 "$log")" '{name: $name, steps: $steps, error: $error}' > "$out/$name.json"
+  local m; for m in "${ids[@]}"; do [ -n "$m" ] && remove_machine "$m"; done
+  vx network remove "$net" >/dev/null 2>&1 || true
 }
 
 cmd_run() {
-  local dir name file jobs=0 keep=0 point boot net run T
+  local dir name file jobs=0 keep=0 st run T
   dir=$(stack_dir "${1:?stack}"); name=$(basename "$dir"); file=${2:?scenario file}; shift 2
   while [ $# -gt 0 ]; do case $1 in -j) jobs=$2; shift 2 ;; --keep) keep=1; shift ;; *) die "unknown option $1" ;; esac; done
-  point=$(cat "$STATE/$name.point" 2>/dev/null) || die "run 'forkpoint prepare $name' first"
-  boot=$(disk_of "$point"); net=$(network)
-  run=$ROOT/results/$name-$(date +%Y%m%d-%H%M%S); mkdir -p "$run"
-  local list=(); while IFS= read -r line; do
+  st=$STATE/$name.json; [ -s "$st" ] || die "run 'forkpoint prepare $name' first"
+  run=$ROOT/results/$name-$(date +%Y%m%d-%H%M%S); mkdir -p "$run/scenarios"; cp "$st" "$run/stack.json"
+  local list=() line one
+  while IFS= read -r line; do
     line=${line%%#*}; [ -z "${line// }" ] && continue
     while IFS= read -r one; do list+=("$one"); done < <(expand "$line")
   done < "$file"
   [ "$jobs" -gt 0 ] || jobs=${#list[@]}
-  rm -f "$run"/*.json
-  say "${#list[@]} scenarios against $point, $jobs at a time"
+  say "${#list[@]} scenarios, each in its own copy of $name ($(jq '.machines | length' "$st") machines), $jobs at a time"
   T=$(now)
   for one in "${list[@]}"; do
     while [ "$(jobs -rp | wc -l)" -ge "$jobs" ]; do wait -n || true; done
-    local sname=${one%%[[:space:]]*} ssteps=${one#*[[:space:]]}
-    scenario "$sname" "$(xargs <<<"$ssteps")" "$run" "$point" "$boot" "$net" "$keep" "$dir" &
+    ( scenario "${one%%[[:space:]]*}" "$(xargs <<<"${one#*[[:space:]]}")" "$run/scenarios" "$dir" "$keep" "$run/stack.json" ) &
   done
   wait
-  local wall; wall=$(since "$T")
-  jq -s --argjson wall "$wall" --argjson jobs "$jobs" --arg point "$point" \
-     '{point: $point, parallel: $jobs, wall_ms: $wall, scenarios: .}' "$run"/*.json > "$run/summary.json.tmp"
-  mv "$run/summary.json.tmp" "$run/summary.json"
+  jq -s --argjson wall "$(since "$T")" --argjson jobs "$jobs" --slurpfile stack "$run/stack.json" \
+     '{stack: $stack[0], parallel: $jobs, wall_ms: $wall, scenarios: .}' "$run"/scenarios/*.json > "$run/summary.json"
   table "$run/summary.json"
   say "results: $run"
 }
 
 table() {
   jq -r '
-    def money: if . == null then "-" else (. | tostring) end;
-    (["scenario", "copy ready", "settled", "liquidations", "repaid $", "bot profit $", "left", "underwater $", "new deficit $", "blocks", "misses"] | @tsv),
-    (.scenarios | map(select(.error | not)) | sort_by(.name)[] | [.name, "\(.copy_ready_ms) ms", "\(.settled_ms) ms", .after.liquidations, .after.repaid_usd,
-       .after.bot_profit_usd, .after.liquidatable, .after.underwater_usd, (.new_deficit_usd | money), (.after.block - .before.block),
-       ((.after.mainnet_misses // 0) - (.before.mainnet_misses // 0))] | @tsv),
+    def money: if . == null then "-" else tostring end;
+    (["scenario", "ready", "first move", "settled", "liquidations", "repaid $", "bot profit $", "left", "underwater $", "new deficit $", "blocks", "misses"] | @tsv),
+    (.scenarios | map(select(.error | not)) | sort_by(.name)[] | [.name, "\(.copy_ready_ms) ms", (if .first_progress_ms == null then "-" else "\(.first_progress_ms) ms" end), "\(.settled_ms) ms",
+       .after.liquidations, .after.repaid_usd, .after.bot_profit_usd, .after.liquidatable, .after.underwater_usd,
+       (.new_deficit_usd | money), (.after.block - .before.block), ((.after.mainnet_misses // 0) - (.before.mainnet_misses // 0))] | @tsv),
     (.scenarios | map(select(.error))[] | "\(.name): failed: \(.error)"),
     "", "\(.scenarios | length) scenarios, \(.parallel) at a time: \(.wall_ms) ms"' "$1" | column -t -s $'\t'
 }
 
 cmd_list() {
-  for f in "$STATE"/*.point; do [ -e "$f" ] && echo "$(basename "$f" .point)  $(cat "$f")"; done
+  local f; for f in "$STATE"/*.json; do [ -e "$f" ] && jq -r '"\(.stack): \(.machines | map("\(.name) \(.address) \(.point)") | join(", "))"' "$f"; done
   vx machine list --json | jq -r '.machines[] | select(.name | startswith("fp-")) | "\(.id)  \(.name)  \(.phase)"'
 }
 
 cmd_clean() {
-  local ids; ids=$(vx machine list --json | jq -r '.machines[] | select(.name | startswith("fp-")) | .id')
-  for c in $ids; do remove_machine "$c" & done; wait
-  say "removed $(wc -w <<<"$ids") copies"
+  local ids m n; ids=$(vx machine list --json | jq -r '.machines[] | select(.name | startswith("fp-")) | .id')
+  for m in $ids; do remove_machine "$m" & done; wait
+  for n in $(vx network list --json | jq -r '.networks[] | select(.name | startswith("fp-")) | .id'); do vx network remove "$n" >/dev/null 2>&1 || true; done
+  say "removed $(wc -w <<<"$ids") machines"
 }
 
 case ${1:-} in
   template|prepare|run|list|clean) c=$1; shift; "cmd_$c" "$@" ;;
   table) table "${2:?summary.json}" ;;
-  *) sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+  *) sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac
