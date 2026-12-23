@@ -35,9 +35,9 @@ network() {
   [ -s "$STATE/net.id" ] || vx network create --name forkpoint --json | jq -r .id > "$STATE/net.id"
   cat "$STATE/net.id"
 }
+# A copy is thrown away, so it is ended at once rather than asked to shut down.
 remove_machine() {
-  vx machine stop "$1" >/dev/null 2>&1 || true
-  vx machine wait "$1" stopped >/dev/null 2>&1 || true
+  vx machine stop "$1" --force --wait >/dev/null 2>&1 || true
   vx machine remove "$1" --disks all >/dev/null 2>&1 || true
 }
 
@@ -91,7 +91,17 @@ scenario() {
   local T d c ready base last cur log="$out/$name.log"
   local Td Tm; T=$(now)
   d=$(vx disk copy "$boot" --name "fp-$name-boot" --json | jq -r .id); Td=$(since "$T")
-  c=$(vx machine create "$d" --point "$point" --name "fp-$name" --net eth0="$net" --egress eth0=none --json | jq -r .id)
+  # The cluster admits as many copies as its workers have room for; the rest wait their turn.
+  local answer waited=0
+  until answer=$(vx machine create "$d" --point "$point" --name "fp-$name" --net eth0="$net" --egress eth0=none --json 2>&1) &&
+        c=$(jq -er .id <<<"$answer" 2>/dev/null); do
+    if grep -q exhausted <<<"$answer"; then waited=1; sleep 2; continue; fi
+    echo "$answer" >> "$log"
+    jq -nc --arg name "$name" --arg steps "$steps" --arg error "$answer" '{name: $name, steps: $steps, error: $error}' > "$out/$name.json"
+    vx disk remove "$d" >/dev/null 2>&1 || true
+    return
+  done
+  [ $waited = 1 ] && T=$(now)   # time the copy from when the cluster took it, not from the queue
   vx machine wait "$c" running >/dev/null; Tm=$(since "$T")
   # What a scenario does and how it is measured come from the stack's directory as it is now, so
   # they can change without preparing the stack again.
@@ -143,6 +153,7 @@ cmd_run() {
     while IFS= read -r one; do list+=("$one"); done < <(expand "$line")
   done < "$file"
   [ "$jobs" -gt 0 ] || jobs=${#list[@]}
+  rm -f "$run"/*.json
   say "${#list[@]} scenarios against $point, $jobs at a time"
   T=$(now)
   for one in "${list[@]}"; do
@@ -163,9 +174,10 @@ table() {
   jq -r '
     def money: if . == null then "-" else (. | tostring) end;
     (["scenario", "copy ready", "settled", "liquidations", "repaid $", "bot profit $", "left", "underwater $", "new deficit $", "blocks", "misses"] | @tsv),
-    (.scenarios | sort_by(.name)[] | [.name, "\(.copy_ready_ms) ms", "\(.settled_ms) ms", .after.liquidations, .after.repaid_usd,
+    (.scenarios | map(select(.error | not)) | sort_by(.name)[] | [.name, "\(.copy_ready_ms) ms", "\(.settled_ms) ms", .after.liquidations, .after.repaid_usd,
        .after.bot_profit_usd, .after.liquidatable, .after.underwater_usd, (.new_deficit_usd | money), (.after.block - .before.block),
        ((.after.mainnet_misses // 0) - (.before.mainnet_misses // 0))] | @tsv),
+    (.scenarios | map(select(.error))[] | "\(.name): failed: \(.error)"),
     "", "\(.scenarios | length) scenarios, \(.parallel) at a time: \(.wall_ms) ms"' "$1" | column -t -s $'\t'
 }
 
