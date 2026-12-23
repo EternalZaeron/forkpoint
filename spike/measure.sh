@@ -23,8 +23,8 @@ t0=$(now); boot=$(vx disk from-image ghcr.io/foundry-rs/foundry:latest --name fo
 log "disk from image: $(( $(now) - t0 )) ms"
 
 t0=$(now)
-m=$(vx machine create "$boot" --name warm --cpus 2 --memory 2G --net eth0="$net" \
-  -- "anvil --host 0.0.0.0 --port 8545 --fork-url $RPC" --json | jq -r .id)
+m=$(vx machine create "$boot" --name warm --cpus 2 --memory 2G --net eth0="$net" --json \
+  -- "anvil --host 0.0.0.0 --port 8545 --fork-url $RPC" | jq -r .id)
 timeout 180 vx machine wait "$m" running
 log "cold: anvil answers $(( $(now) - t0 )) ms after create (+$(ready "$m") ms of it waiting for anvil)"
 log "cold: workload $(work "$m") ms"
