@@ -7,7 +7,7 @@ RPC=${RPC:-https://ethereum-rpc.publicnode.com}
 mkdir -p results
 debug() { # what the machines say when something stops
   vx machine list || true
-  for m in $(vx machine list --json 2>/dev/null | jq -r '.[].id' 2>/dev/null); do
+  for m in ${m:-} ${c1:-}; do
     echo "== $m"; vx machine get "$m" || true; vx machine logs "$m" 2>&1 | tail -30 || true
   done
 }
@@ -32,7 +32,7 @@ log "disk from image: $(( $(now) - t0 )) ms"
 t0=$(now)
 m=$(vx machine create "$boot" --name warm --cpus 1 --memory 1G --net eth0="$net" --json \
   -- "anvil --host 0.0.0.0 --port 8545 --fork-url $RPC" | jq -r .id)
-timeout 240 vx machine wait "$m" running
+timeout 240 vx machine wait "$m" running || { vx machine get "$m"; vx machine logs "$m" | tail -40; vx machine exec "$m" -- ps aux | head; false; }
 log "cold: anvil answers $(( $(now) - t0 )) ms after create (+$(ready "$m") ms of it waiting for anvil)"
 log "cold: workload $(work "$m") ms"
 log "warm, same machine: workload $(work "$m") ms"
