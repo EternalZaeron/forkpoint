@@ -18,9 +18,9 @@ for (;;) {
 }
 
 async function step() {
-  const { rows } = await pg.query(`select address from positions where debt > 0 and hf < 1000000000000000000 order by hf asc limit 20`);
+  const { rows } = await pg.query(`select address from positions where debt > 0 and hf < 1000000000000000000 order by hf asc limit 500`);
   for (const { address } of rows) {
-    if ((tried.get(address) || 0) > Date.now() - 2000) continue;
+    if ((tried.get(address) || 0) > Date.now() - 1000) continue;
     tried.set(address, Date.now());
     try {
       await wallet.writeContract({ account: LIQUIDATOR, address: A.pool, abi: poolAbi, functionName: 'liquidationCall',

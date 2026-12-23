@@ -40,7 +40,7 @@ one() {
       "select (select count(*) from positions where debt > 0 and hf < 1e18), (select count(*) from liquidations)")
     [ "${q%%|*}" = 0 ] && [ "$opt" != nobot ] && break
     if [ "$q" = "$last" ]; then same=$((same+1)); else same=0; last=$q; fi
-    [ $same -ge 12 ] && break
+    [ $same -ge 40 ] && break
     sleep 0.25
   done
   local settled; settled=$(since "$T2")
