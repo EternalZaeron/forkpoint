@@ -1,0 +1,17 @@
+#!/bin/bash
+# An NVMe-oF TCP target on this host: one namespace, a sparse file, that every virtax worker
+# of the cluster reaches at 10.150.0.2:4420. A cluster of more than one worker needs one.
+set -eu
+modprobe nvmet; modprobe nvmet-tcp
+f=/var/lib/fp-nvme/pool.img; [ -e $f ] || truncate -s 200G $f
+c=/sys/kernel/config/nvmet; s=$c/subsystems/nqn.2026-12.forkpoint:pool
+[ -d $s ] && exit 0
+mkdir $s; echo 1 > $s/attr_allow_any_host
+mkdir $s/namespaces/1
+echo $f > $s/namespaces/1/device_path
+echo 8283aa2b-9be8-4644-b247-7e24b3c68962 > $s/namespaces/1/device_nguid
+echo 1 > $s/namespaces/1/enable
+mkdir -p $c/ports/1
+echo tcp > $c/ports/1/addr_trtype; echo ipv4 > $c/ports/1/addr_adrfam
+echo 10.150.0.2 > $c/ports/1/addr_traddr; echo 4420 > $c/ports/1/addr_trsvcid
+ln -s $s $c/ports/1/subsystems/

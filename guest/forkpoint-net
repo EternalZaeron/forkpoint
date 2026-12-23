@@ -6,6 +6,10 @@
 #   forkpoint-net remap OLD_RANGE NEW_RANGE MY_OLD_ADDRESS
 #       the machine keeps its old address and sees every peer at its old address, while on the
 #       wire everything travels as the new range: a 1:1 translation of the whole range
+#   forkpoint-net hold
+#       drop everything on eth0, in and out, until a remap lets it through: done just before the
+#       capture, so that a copy sends and takes nothing until it has its translation. Without it,
+#       a machine that wakes later than its peer answers the peer's packets with a reset.
 #   forkpoint-net cut ADDRESS...     drop everything to and from these addresses (a partition)
 #   forkpoint-net heal ADDRESS...    let it through again
 set -eu
@@ -23,6 +27,17 @@ table ip forkpoint {
   chain in   { type nat hook input       priority  100; ip saddr $new snat ip prefix to $old; }
 }
 NFT
+    nft delete table ip forkpoint_hold 2>/dev/null || true
+    ;;
+  hold)
+    nft -f - <<'NFT'
+table ip forkpoint_hold
+delete table ip forkpoint_hold
+table ip forkpoint_hold {
+  chain in  { type filter hook input  priority -300; iifname "eth0" drop; }
+  chain out { type filter hook output priority -300; oifname "eth0" drop; }
+}
+NFT
     ;;
   cut|heal)
     verb=$1; shift
@@ -38,5 +53,5 @@ NFT
       else nft delete element ip forkpoint_cut peers "{ $a }" 2>/dev/null || true; fi
     done
     ;;
-  *) echo "usage: forkpoint-net remap|cut|heal ..." >&2; exit 2 ;;
+  *) echo "usage: forkpoint-net remap|hold|cut|heal ..." >&2; exit 2 ;;
 esac

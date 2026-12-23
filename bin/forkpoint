@@ -23,7 +23,10 @@ STATE=${FORKPOINT_STATE:-$HOME/.forkpoint}
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 IMAGE=${FORKPOINT_IMAGE:-docker.io/library/node:22-bookworm}
 QUIET=${QUIET:-10}     # a copy has settled when its progress has not changed for this many seconds
-LIMIT=${LIMIT:-120}    # or when this many seconds have passed since the last step
+LIMIT=${LIMIT:-120}
+# ON="worker-0 worker-1": the workers copies go on, machine by machine in turn, so a copy's machines
+# are spread over them and copies alternate. Left out, the cluster places them. PREPARE_ON does the
+# same for the machines of a prepare.    # or when this many seconds have passed since the last step
 mkdir -p "$STATE"
 
 now() { date +%s%3N; }
@@ -102,7 +105,8 @@ cmd_prepare() {
   for spec in $MACHINES; do
     IFS=: read -r mn cpus mem <<<"$spec"
     ids+=("$(create "$(vx disk copy "$tools" --name "$name-$mn-boot" --json | jq -r .id)" --name "$name-$mn" \
-              --cpus "$cpus" --memory "$mem" --net eth0="$net:$base.$((10 + i))" --known-as eth0="$mn" "${envs[@]}" -- sleep infinity)")
+              --cpus "$cpus" --memory "$mem" --net eth0="$net:$base.$((10 + i))" --known-as eth0="$mn" \
+              $(placed_on "${PREPARE_ON:-}" "$i") "${envs[@]}" -- sleep infinity)")
     i=$((i + 1))
   done
   for m in "${ids[@]}"; do
@@ -123,6 +127,13 @@ cmd_prepare() {
   # One instant for the whole stack: every machine is paused before any is captured, so no
   # machine runs on past the others. What one sent another in that moment is still in its
   # kernel, unacknowledged, and TCP sends it again in the copies.
+  # Every machine drops all traffic from here to its translation in the copy (forkpoint-net hold).
+  # Copies of the machines wake at different moments, on different workers; one that wakes later
+  # than its peer must not answer the peer's packets with a reset before it can see them as its own.
+  # Without any remap (FORKPOINT_NO_REMAP=1, the control run) nothing would lift it: no hold then.
+  if [ "${FORKPOINT_NO_REMAP:-0}" != 1 ]; then
+    for m in "${ids[@]}"; do vx machine exec "$m" --no-terminal -- forkpoint-net hold & done; wait
+  fi
   # A pause is asked for at once and done a moment later: the capture waits until every machine
   # is in fact paused, and that moment is what is measured.
   T=$(now)
@@ -163,8 +174,15 @@ expand() {
 }
 
 # One scenario in one copy of the whole stack. Writes OUT/NAME.json.
+# placed_on "WORKERS" K: the --on for the K-th machine, the workers taken in turn; nothing if none.
+placed_on() {
+  local w; read -ra w <<<"$1"
+  [ ${#w[@]} -gt 0 ] && echo "--on ${w[$(( $2 % ${#w[@]} ))]}"
+  return 0
+}
+
 scenario() {
-  name=$1; steps=$2; out=$3; dir=$4; keep=$5; state=$6
+  name=$1; steps=$2; out=$3; dir=$4; keep=$5; state=$6; index=${7:-0}
   log="$out/$name.log"; ids=(); net=""
   local T base old n i m Tcopy Tremap ready base_r cur last tmp
   load_stack "$dir"
@@ -177,13 +195,19 @@ scenario() {
       mn=$(jq -r ".machines[$i].name" "$state"); a=$(jq -r ".machines[$i].address" "$state")
       d=$(vx disk copy "$(jq -r ".machines[$i].disk" "$state")" --name "fp-$name-$mn" --json | jq -r .id)
       create "$d" --point "$(jq -r ".machines[$i].point" "$state")" --name "fp-$name-$mn" \
-        --net eth0="$net:$base.${a##*.}" --known-as eth0="$mn" --egress eth0=none > "$tmp/$i" 2>>"$log"
+        --net eth0="$net:$base.${a##*.}" --known-as eth0="$mn" --egress eth0=none $(placed_on "${ON:-}" $((index + i))) \
+        > "$tmp/$i" 2>>"$log"
     ) &
   done
   wait
   for i in $(seq 0 $((n - 1))); do ids+=("$(cat "$tmp/$i")"); done
   for i in $(seq 0 $((n - 1))); do [ -n "${ids[$i]}" ] || { finish_failed "copy of machine $i failed"; return; }; done
   for m in "${ids[@]}"; do vx machine wait "$m" running >/dev/null & done; wait
+  local placed="{}"
+  for i in $(seq 0 $((n - 1))); do
+    placed=$(jq -c --arg k "$(jq -r ".machines[$i].name" "$state")" --arg v "$(vx machine get "${ids[$i]}" --json | jq -r '.on // "?"')" \
+      '. + {($k): $v}' <<<"$placed")
+  done
   Tcopy=$(since "$T")
   # Every machine keeps the addresses of the instant it was captured, before anything else.
   if [ "${FORKPOINT_NO_REMAP:-0}" = 1 ]; then
@@ -259,9 +283,9 @@ scenario() {
   done
   jq -nc --arg name "$name" --arg steps "$steps" --argjson before "$base_r" --argjson after "$last" \
      --argjson copied "$Tcopy" --argjson remapped "$Tremap" --argjson ready "$ready" \
-     --argjson settled "$(( changed - T2 ))" --argjson total "$(since "$T")" --argjson machines "$n" \
+     --argjson settled "$(( changed - T2 ))" --argjson total "$(since "$T")" --argjson machines "$n" --argjson placed "$placed" \
      --argjson first "$([ -n "$first" ] && echo $(( first - T2 )) || echo null)" \
-     '{name: $name, steps: $steps, machines: $machines, copies_running_ms: $copied, remapped_ms: $remapped,
+     '{name: $name, steps: $steps, machines: $machines, on: $placed, copies_running_ms: $copied, remapped_ms: $remapped,
        copy_ready_ms: $ready, first_progress_ms: $first, settled_ms: $settled, total_ms: $total, before: $before, after: $after,
        new_deficit_usd: (if $after.deficit_usd == null then null else $after.deficit_usd - $before.deficit_usd end)}' \
      > "$out/$name.json"
@@ -291,7 +315,7 @@ cmd_run() {
   while [ $# -gt 0 ]; do case $1 in -j) jobs=$2; shift 2 ;; --keep) keep=1; shift ;; *) die "unknown option $1" ;; esac; done
   st=$STATE/$name.json; [ -s "$st" ] || die "run 'forkpoint prepare $name' first"
   run=$ROOT/results/$name-$(date +%Y%m%d-%H%M%S); mkdir -p "$run/scenarios"; cp "$st" "$run/stack.json"
-  local list=() line one
+  local list=() line one k=0
   while IFS= read -r line; do
     line=${line%%#*}; [ -z "${line// }" ] && continue
     while IFS= read -r one; do list+=("$one"); done < <(expand "$line")
@@ -301,7 +325,8 @@ cmd_run() {
   T=$(now)
   for one in "${list[@]}"; do
     while [ "$(jobs -rp | wc -l)" -ge "$jobs" ]; do wait -n || true; done
-    ( scenario "${one%%[[:space:]]*}" "$(xargs <<<"${one#*[[:space:]]}")" "$run/scenarios" "$dir" "$keep" "$run/stack.json" ) &
+    ( scenario "${one%%[[:space:]]*}" "$(xargs <<<"${one#*[[:space:]]}")" "$run/scenarios" "$dir" "$keep" "$run/stack.json" "$k" ) &
+    k=$((k + 1))
   done
   wait
   jq -s --argjson wall "$(since "$T")" --argjson jobs "$jobs" --slurpfile stack "$run/stack.json" --arg table "${TABLE:-}" \

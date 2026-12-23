@@ -1,0 +1,33 @@
+# The part of cluster.toml that makes the two-worker cluster forkpoint was run on (the rest is
+# the installer's example: release 0.1.18, ranges, the forkpoint-net guest service). worker-0's
+# host comes from the file's own ssh line; each worker's host_id is its own uuidgen.
+# The NVMe-oF target is fp-nvmet.service on worker-0's host: one sparse file, one namespace.
+
+[cluster.worker.storage.target]
+paths = ["10.150.0.2:4420"]
+subsystem = "nqn.2026-12.forkpoint:pool"
+
+[cluster.worker.storage.pools.shared]
+nguid = "8283aa2b-9be8-4644-b247-7e24b3c68962"
+
+[[control]]
+name = "ctl-0"
+ssh = "user@10.150.0.4"
+at = "10.150.0.4"
+
+[[worker]]
+name = "worker-0"
+
+[worker.storage.target]
+host_nqn = "nqn.2026-12.forkpoint:worker-0"
+host_id = "<uuidgen>"
+
+[[worker]]
+name = "worker-1"
+ssh = "user@10.150.0.3"
+at = "10.150.0.3"
+
+[worker.storage.target]
+host_nqn = "nqn.2026-12.forkpoint:worker-1"
+host_id = "<uuidgen>"
+

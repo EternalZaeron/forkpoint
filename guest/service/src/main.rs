@@ -11,7 +11,9 @@
 //! for the new address and then:
 //!   - puts the old address back, on `lo`, so the old sockets are local again;
 //!   - translates the whole old range to the new one, 1:1 and both ways, with nftables prefix NAT.
-//! Inside the machine everything still lives on the old range; on the wire it is the new one. It
+//! Inside the machine everything still lives on the old range; on the wire it is the new one. Then
+//! it lifts the hold forkpoint put on eth0 just before the capture: until then the copy drops
+//! every packet rather than answer a peer's with a reset for a connection it cannot yet see. It
 //! needs to be told one thing: how big the stack's network is, as its config, `{"prefix":24}` (24
 //! when it is not told). virtax gives a machine its address as a /32, so the machine cannot see it.
 //! Every machine of the stack does the same with its own two addresses.
@@ -109,7 +111,10 @@ async fn translate(home: Ipv4Addr, now: Ipv4Addr, prefix: u8) -> Result<(), Stri
          chain pre  {{ type nat hook prerouting  priority -100; ip daddr {new} dnat ip prefix to {old}; }}\n\
          chain in   {{ type nat hook input       priority  100; ip saddr {new} snat ip prefix to {old}; }}\n}}\n"
     );
-    run("nft", &["-f", "-"], Some(&rules)).await
+    run("nft", &["-f", "-"], Some(&rules)).await?;
+    // The machine was held before the capture (forkpoint-net hold): it may talk now.
+    let _ = run("nft", &["delete", "table", "ip", "forkpoint_hold"], None).await;
+    Ok(())
 }
 
 impl Service {
