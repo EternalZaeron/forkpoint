@@ -1,0 +1,6 @@
+# forkpoint's own tests: test/run.sh runs these on stacks/pair, all at once, and checks each.
+keeps-connection        mark a; wait 2; mark end
+cut-and-heal            mark a; wait 1; cut cli srv; wait 1; mark cut; wait 2; mark b; heal cli srv; wait 8; mark end
+pause-srv               mark a; pause srv; wait 1; mark paused; wait 2; mark b; resume srv; wait 3; mark end
+kill-srv                mark a; kill srv; wait 1; mark killed; wait 2; mark end
+twin-{1,2,3}            mark a; wait 2; mark end

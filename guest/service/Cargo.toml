@@ -1,0 +1,23 @@
+[package]
+name = "forkpoint-net"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "A virtax guest service: a machine copied from a point keeps the addresses it was captured with"
+
+[dependencies]
+prost = "0.14"
+tokio = { version = "1", features = ["macros", "net", "rt", "process", "sync"] }
+tokio-stream = { version = "0.1", features = ["net"] }
+tonic = "0.14"
+tonic-prost = "0.14"
+
+[build-dependencies]
+protox = "0.10"
+tonic-prost-build = "0.14"
+
+[profile.release]
+opt-level = "z"
+lto = true
+strip = true
+panic = "abort"

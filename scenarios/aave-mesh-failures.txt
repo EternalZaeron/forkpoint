@@ -17,8 +17,3 @@ eth-30-bot-cut-from-db     cut bot db; price WETH -30; wait 10; heal bot db
 eth-30-bot-cut-from-chain  cut bot chain; price WETH -30; wait 10; heal bot chain
 eth-30-indexer-cut-chain   cut indexer chain; price WETH -30; wait 10; heal indexer chain
 eth-30-split-for-good      cut bot db; price WETH -30
-
-# How long after the network heals does the stack recover? TCP backs off while it is cut.
-bot-cut-db-{5,10,20,30,45,60}s   cut bot db; price WETH -30; wait {5,10,20,30,45,60}; heal bot db
-# The same cuts with pg's default, no query timeout: the bot waits on TCP to retry
-bot-cut-db-{5,10,20,30,45,60}s-no-timeout   set bot PG_TIMEOUT_MS=0; wait 3; cut bot db; price WETH -30; wait {5,10,20,30,45,60}; heal bot db

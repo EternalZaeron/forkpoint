@@ -1,0 +1,10 @@
+# The job queue (stacks/jobs). A worker leases 10 jobs for LEASE_S=5 seconds. One that stops for
+# longer comes back and pays jobs another worker has paid since.
+baseline                wait 1
+w1-paused-{1..10}s      pause w1; wait {1..10}; resume w1
+w1-cut-from-db-8s       cut w1 db; wait 8; heal w1 db
+w1-cut-from-sink-8s     cut w1 sink; wait 8; heal w1 sink
+w1-dies                 kill w1
+db-paused-8s            pause db; wait 8; resume db
+fixed-w1-paused-8s      idempotent w1; idempotent w2; pause w1; wait 8; resume w1
+fixed-w1-cut-from-db-8s idempotent w1; idempotent w2; cut w1 db; wait 8; heal w1 db

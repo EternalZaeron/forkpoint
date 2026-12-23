@@ -89,6 +89,13 @@ cmd_prepare() {
   dir=$(stack_dir "${1:?stack}"); shift; name=$(basename "$dir"); load_stack "$dir"
   tools=$(cat "$STATE/tools.disk" 2>/dev/null) || die "run 'forkpoint template' first"
   for kv in $ENV "$@"; do envs+=(--env "$kv"); done
+  # With forkpoint-net as the cluster's guest service, every machine runs it, and a copy keeps its
+  # addresses by itself the moment it starts (guest/service). Without it, forkpoint does that
+  # from outside, machine by machine, once the copy runs.
+  local service=false
+  if [ "${FORKPOINT_SERVICE:-1}" = 1 ] && vx guest-service list --json 2>/dev/null | jq -e '.guestServices[]? | select(.name == "forkpoint-net")' >/dev/null; then
+    service=true; envs+=(--service forkpoint-net --config 'forkpoint-net={"prefix":24}')
+  fi
   T=$(now)
   read -r net base < <(new_network "$name")
   i=0
@@ -116,8 +123,10 @@ cmd_prepare() {
   # One instant for the whole stack: every machine is paused before any is captured, so no
   # machine runs on past the others. What one sent another in that moment is still in its
   # kernel, unacknowledged, and TCP sends it again in the copies.
+  # A pause is asked for at once and done a moment later: the capture waits until every machine
+  # is in fact paused, and that moment is what is measured.
   T=$(now)
-  for m in "${ids[@]}"; do vx machine pause "$m" >/dev/null & done; wait
+  for m in "${ids[@]}"; do (vx machine pause "$m" >/dev/null && vx machine wait "$m" paused >/dev/null) & done; wait
   Tp=$(since "$T")
   local tmp; tmp=$(mktemp -d)
   for i in "${!ids[@]}"; do (vx machine capture "${ids[$i]}" --name "$name" --json | jq -r .id > "$tmp/$i") & done; wait
@@ -132,8 +141,8 @@ cmd_prepare() {
       '. + [{name: $n, address: $a, point: $p, disk: $d, machine: $m}]' <<<"$machines")
     i=$((i + 1))
   done
-  jq -n --arg s "$name" --arg r "$base.0/24" --arg net "$net" --argjson m "$machines" --argjson pause "$Tp" \
-    '{stack: $s, range: $r, network: $net, paused_ms: $pause, machines: $m}' > "$STATE/$name.json"
+  jq -n --arg s "$name" --arg r "$base.0/24" --arg net "$net" --argjson m "$machines" --argjson pause "$Tp" --argjson svc "$service" \
+    '{stack: $s, range: $r, network: $net, paused_ms: $pause, guest_service: $svc, machines: $m}' > "$STATE/$name.json"
   for m in "${ids[@]}"; do (vx machine resume "$m" >/dev/null; vx machine stop "$m" >/dev/null) & done; wait
   say "points: ${points[*]}"
 }
@@ -177,10 +186,23 @@ scenario() {
   for m in "${ids[@]}"; do vx machine wait "$m" running >/dev/null & done; wait
   Tcopy=$(since "$T")
   # Every machine keeps the addresses of the instant it was captured, before anything else.
-  for i in $(seq 0 $((n - 1))); do
-    vx machine exec "${ids[$i]}" --no-terminal -- forkpoint-net remap "$old" "$base.0/24" "$(jq -r ".machines[$i].address" "$state")" 2>>"$log" &
-  done
-  wait
+  if [ "${FORKPOINT_NO_REMAP:-0}" = 1 ]; then
+    echo "addresses left as virtax gives them (FORKPOINT_NO_REMAP=1)" >> "$log"
+  elif jq -e .guest_service "$state" >/dev/null; then
+    # The guest service in each machine does it; wait until every one says it has.
+    for i in $(seq 0 $((n - 1))); do
+      until vx machine exec "${ids[$i]}" --no-terminal --timeout 5s -- cat /run/forkpoint-net >> "$log" 2>/dev/null; do
+        [ $(( $(now) - T )) -ge $(( LIMIT * 1000 )) ] && break
+        sleep 0.05
+      done &
+    done
+    wait
+  else
+    for i in $(seq 0 $((n - 1))); do
+      vx machine exec "${ids[$i]}" --no-terminal -- forkpoint-net remap "$old" "$base.0/24" "$(jq -r ".machines[$i].address" "$state")" 2>>"$log" &
+    done
+    wait
+  fi
   Tremap=$(since "$T"); echo "copies running at $Tcopy ms, remapped at $Tremap ms" >> "$log"
   # What a scenario does and how it is measured come from the stack's directory as it is now.
   for m in "${ids[@]}"; do
@@ -194,7 +216,10 @@ scenario() {
     sleep 0.05
   done
   ready=$(since "$T"); echo "ready at $ready ms" >> "$log"
-  until base_r=$(report) && [ -n "$base_r" ]; do sleep 0.1; done
+  until base_r=$(report) && [ -n "$base_r" ]; do
+    [ $(( $(now) - T )) -ge $(( LIMIT * 1000 )) ] && { finish_failed "report.mjs gave nothing in ${LIMIT}s: $(tail -1 "$log")"; return; }
+    sleep 0.1
+  done
 
   local s verb args target
   IFS=';' read -ra parts <<<"$steps"
@@ -262,6 +287,7 @@ finish_failed() {
 cmd_run() {
   local dir name file jobs=0 keep=0 st run T
   dir=$(stack_dir "${1:?stack}"); name=$(basename "$dir"); file=${2:?scenario file}; shift 2
+  load_stack "$dir"
   while [ $# -gt 0 ]; do case $1 in -j) jobs=$2; shift 2 ;; --keep) keep=1; shift ;; *) die "unknown option $1" ;; esac; done
   st=$STATE/$name.json; [ -s "$st" ] || die "run 'forkpoint prepare $name' first"
   run=$ROOT/results/$name-$(date +%Y%m%d-%H%M%S); mkdir -p "$run/scenarios"; cp "$st" "$run/stack.json"
@@ -278,21 +304,24 @@ cmd_run() {
     ( scenario "${one%%[[:space:]]*}" "$(xargs <<<"${one#*[[:space:]]}")" "$run/scenarios" "$dir" "$keep" "$run/stack.json" ) &
   done
   wait
-  jq -s --argjson wall "$(since "$T")" --argjson jobs "$jobs" --slurpfile stack "$run/stack.json" \
-     '{stack: $stack[0], parallel: $jobs, wall_ms: $wall, scenarios: .}' "$run"/scenarios/*.json > "$run/summary.json"
+  jq -s --argjson wall "$(since "$T")" --argjson jobs "$jobs" --slurpfile stack "$run/stack.json" --arg table "${TABLE:-}" \
+     '{stack: $stack[0], parallel: $jobs, wall_ms: $wall, table: $table, scenarios: .}' "$run"/scenarios/*.json > "$run/summary.json"
   table "$run/summary.json"
   say "results: $run"
 }
 
-table() {
-  jq -r '
-    def money: if . == null then "-" else tostring end;
-    (["scenario", "ready", "first move", "settled", "liquidations", "repaid $", "bot profit $", "left", "underwater $", "new deficit $", "blocks", "misses"] | @tsv),
-    (.scenarios | map(select(.error | not)) | sort_by(.name)[] | [.name, "\(.copy_ready_ms) ms", (if .first_progress_ms == null then "-" else "\(.first_progress_ms) ms" end), "\(.settled_ms) ms",
-       .after.liquidations, .after.repaid_usd, .after.bot_profit_usd, .after.liquidatable, .after.underwater_usd,
-       (.new_deficit_usd | money), (.after.block - .before.block), ((.after.mainnet_misses // 0) - (.before.mainnet_misses // 0))] | @tsv),
-    (.scenarios | map(select(.error))[] | "\(.name): failed: \(.error)"),
-    "", "\(.scenarios | length) scenarios, \(.parallel) at a time: \(.wall_ms) ms"' "$1" | column -t -s $'\t'
+table() {   # the columns after the first four are the stack's: TABLE in its stack.conf
+  local cols=${TABLE:-$(jq -r '.table // empty' "$1")} heads='' exprs='' h e
+  while IFS='|' read -r h e; do
+    [ -n "$h" ] || continue
+    heads+=", $(jq -Rn --arg h "$h" '$h')"; exprs+=", (($e) | if . == null then \"-\" else tostring end)"
+  done <<<"$cols"
+  jq -r "
+    ([\"scenario\", \"ready\", \"first move\", \"settled\"$heads] | @tsv),
+    (.scenarios | map(select(.error | not)) | sort_by(.name)[] | [.name, \"\(.copy_ready_ms) ms\",
+       (if .first_progress_ms == null then \"-\" else \"\(.first_progress_ms) ms\" end), \"\(.settled_ms) ms\"$exprs] | @tsv),
+    (.scenarios | map(select(.error))[] | \"\(.name): failed: \(.error)\"),
+    \"\", \"\(.scenarios | length) scenarios, \(.parallel) at a time: \(.wall_ms) ms\"" "$1" | column -t -s $'\t'
 }
 
 cmd_list() {

@@ -1,0 +1,8 @@
+# Scenarios for the four-machine Aave stack (chain, db, indexer, bot). Besides the steps of
+# act.sh, forkpoint itself can pause, kill and cut whole machines.
+
+# How long after the network heals does the stack recover? TCP backs off while it is cut.
+# Run with QUIET=70: a bot that waits on TCP may make no progress for most of a minute.
+bot-cut-db-{5,10,20,30,45,60}s   cut bot db; price WETH -30; wait {5,10,20,30,45,60}; heal bot db
+# The same cuts with pg's default, no query timeout: the bot waits on TCP to retry
+bot-cut-db-{5,10,20,30,45,60}s-no-timeout   set bot PG_TIMEOUT_MS=0; wait 3; cut bot db; price WETH -30; wait {5,10,20,30,45,60}; heal bot db

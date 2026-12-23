@@ -11,14 +11,18 @@ import { A, chain, rpc, poolAbi, oracleAbi, borrower } from './common.mjs';
 
 const N = Number(process.env.N || 300);
 const from = BigInt((await rpc('anvil_nodeInfo')).forkConfig.forkBlockNumber) + 1n;
+// Everything is read at one block. The bot mines while the report reads, and events read up to
+// one block beside balances read at a later one once showed 153 liquidations for a state that 159
+// had made.
 const head = await chain.getBlockNumber();
+const at = { blockNumber: head };
 const [wethPrice, deficit, proxy, events, accounts, indexed] = await Promise.all([
-  chain.readContract({ address: A.oracle, abi: oracleAbi, functionName: 'getAssetPrice', args: [A.weth] }),
-  chain.readContract({ address: A.pool, abi: poolAbi, functionName: 'getReserveDeficit', args: [A.usdc] }).catch(() => null),
+  chain.readContract({ address: A.oracle, abi: oracleAbi, functionName: 'getAssetPrice', args: [A.weth], ...at }),
+  chain.readContract({ address: A.pool, abi: poolAbi, functionName: 'getReserveDeficit', args: [A.usdc], ...at }).catch(() => null),
   fetch(process.env.PROXY_URL || 'http://127.0.0.1:8546', { signal: AbortSignal.timeout(1000) }).then((x) => x.json()).catch(() => ({})),
   chain.getContractEvents({ address: A.pool, abi: poolAbi, eventName: 'LiquidationCall', fromBlock: from, toBlock: head }),
   // one eth_call through Multicall3 for every borrower: the report must not starve the bot it watches
-  chain.multicall({ allowFailure: false, batchSize: 0, contracts: Array.from({ length: N }, (_, i) =>
+  chain.multicall({ allowFailure: false, batchSize: 0, ...at, contracts: Array.from({ length: N }, (_, i) =>
     ({ address: A.pool, abi: poolAbi, functionName: 'getUserAccountData', args: [borrower(i)] })) }),
   indexerBlock(),
 ]);

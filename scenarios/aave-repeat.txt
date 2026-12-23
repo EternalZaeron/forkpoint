@@ -1,0 +1,3 @@
+# The same crash ten times, each in its own copy, all at once: does a copy give the same answer
+# every time? Compare the copies' reports field by field.
+eth-30-run-{1..10}      price WETH -30
