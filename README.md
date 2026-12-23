@@ -190,6 +190,34 @@ report had read the events up to one block and the balances at a later one, whil
 mining. Now the report reads everything at one block. The job queue's report had the same kind
 of race between its two reads, and it is fixed the same way.
 
+## Two workers
+
+The same runs on a cluster of two workers (two `n2-standard-8`, a small control node, one
+NVMe-oF pool that both workers reach; [deploy/cluster](deploy/cluster)). `ON="worker-0 worker-1"`
+places the machines of the copies on the workers in turn, so every copy of the four-machine
+stack has two machines on each worker, and its traffic crosses between hosts.
+
+| | one worker | two workers |
+|---|---|---|
+| 15 scenarios, all copies at once | 58 s | **34 s** ([raw](docs/results/cluster-scenarios-15.json)) |
+| 30 scenarios, all copies at once | 124 s | **74 s** ([raw](docs/results/cluster-grid-30.json)) |
+| 10 failure scenarios, four machines each, all at once | 47 s | 37 s ([raw](docs/results/cluster-mesh-failures-10.json)) |
+| Pause the four machines on two hosts | 30 ms | 39 ms |
+
+The answers did not change. All 15 single-machine scenarios gave the same number of
+liquidations as on one worker; their dollars differ a little because the stack was forked again
+at a later block. All 10 failure scenarios gave the same liquidations as on one worker. Ten copies
+of the same −30% crash, five with the chain on one worker and five with it on the other, all
+ended with 159 liquidations, $1,587,715 repaid and $102,857 of new deficit
+([raw](docs/results/cluster-repeat-10.json)).
+
+Two workers found a bug that one worker had hidden. Split over two hosts, the machines of one copy
+wake at different moments. A machine that woke before its translation was in answered its
+peer's packets with a reset, and 2 of the 7 self-tests lost their connection. Now forkpoint
+drops all traffic on each machine's network card just before the capture, and the guest service
+lifts that only once the translation is in. With that change, two runs in a row passed 21 of 21
+checks with `srv` and `cli` on different workers ([raw](docs/results/cluster-self-test.json)).
+
 ## forkpoint tests itself
 
 [test/run.sh](test/run.sh) checks forkpoint with forkpoint. Its stack ([stacks/pair](stacks/pair))
@@ -395,8 +423,9 @@ saves little. The time goes into seeding, syncing and warming a stack, and a poi
 - **The clock moves on.** A copy wakes with its clocks set to the present, as if every machine
   had been stopped since the capture. Leases, timeouts and anything else measured by the wall
   clock see that jump.
-- **One server.** Everything here ran on a single-node cluster. Copies on several workers would
-  have to carry their points between nodes; that was not tried.
+- **Two workers, one pool.** The cluster runs were made with two workers and one NVMe-oF target
+  on one of their hosts: that host is a single point of failure for every disk. Moving a running
+  copy between workers (`vx machine move`) was not tried.
 - **A cold host.** The first copy after the host reboots took 15 s, not 1.5 s.
 - **Prices are set, not traded.** `price` replaces the oracle's price source with a contract that
   returns a fixed value. That bypasses Aave's price caps, so a USDC depeg can go further than the

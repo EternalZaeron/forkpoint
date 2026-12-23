@@ -1,0 +1,1733 @@
+{
+  "stack": {
+    "stack": "aave",
+    "range": "10.96.94.0/24",
+    "network": "net_47e06f5154b160a35fa5",
+    "paused_ms": 26,
+    "guest_service": true,
+    "machines": [
+      {
+        "name": "stack",
+        "address": "10.96.94.10",
+        "point": "pnt_6cf0791d2c4f1178988d",
+        "disk": "dsk_f5eb197874259395f2a6",
+        "machine": "mch_f14c2ae27224aab4cbc0"
+      }
+    ]
+  },
+  "parallel": 30,
+  "wall_ms": 74366,
+  "table": "liquidations|.after.liquidations\nrepaid $|.after.repaid_usd\nbot profit $|.after.bot_profit_usd\nleft|.after.liquidatable\nunderwater $|.after.underwater_usd\nnew deficit $|.new_deficit_usd\nblocks|.after.block - .before.block\nmisses|(.after.mainnet_misses // 0) - (.before.mainnet_misses // 0)",
+  "scenarios": [
+    {
+      "name": "eth-10",
+      "steps": "price WETH -10",
+      "machines": 1,
+      "on": {
+        "stack": "worker-0"
+      },
+      "copies_running_ms": 13987,
+      "remapped_ms": 16680,
+      "copy_ready_ms": 20971,
+      "first_progress_ms": 13560,
+      "settled_ms": 13575,
+      "total_ms": 49497,
+      "before": {
+        "block": 26695635,
+        "indexer_lag": 0,
+        "weth_usd": 1509.49397826,
+        "borrowers": 300,
+        "liquidatable": 0,
+        "liquidations": 0,
+        "repaid_usd": 0,
+        "seized_eth": 0,
+        "bot_profit_usd": 0,
+        "debt_usd": 2941335,
+        "underwater_usd": 0,
+        "deficit_usd": 2,
+        "mainnet_misses": null,
+        "done": true,
+        "progress": [
+          0,
+          0,
+          2
+        ]
+      },
+      "after": {
+        "block": 26695668,
+        "indexer_lag": 22,
+        "weth_usd": 1358.54458043,
+        "borrowers": 299,
+        "liquidatable": 0,
+        "liquidations": 30,
+        "repaid_usd": 188142,
+        "seized_eth": 143.9938,
+        "bot_profit_usd": 7480,
+        "debt_usd": 2753237,
+        "underwater_usd": 0,
+        "deficit_usd": 2,
+        "mainnet_misses": null,
+        "done": true,
+        "progress": [
+          0,
+          30,
+          2
+        ]
+      },
+      "new_deficit_usd": 0
+    },
+    {
+      "name": "eth-12",
+      "steps": "price WETH -12",
+      "machines": 1,
+      "on": {
+        "stack": "worker-1"
+      },
+      "copies_running_ms": 15048,
+      "remapped_ms": 16311,
+      "copy_ready_ms": 22073,
+      "first_progress_ms": 13881,
+      "settled_ms": 19957,
+      "total_ms": 54099,
+      "before": {
+        "block": 26695635,
+        "indexer_lag": 0,
+        "weth_usd": 1509.49397826,
+        "borrowers": 300,
+        "liquidatable": 0,
+        "liquidations": 0,
+        "repaid_usd": 0,
+        "seized_eth": 0,
+        "bot_profit_usd": 0,
+        "debt_usd": 2941335,
+        "underwater_usd": 0,
+        "deficit_usd": 2,
+        "mainnet_misses": 0,
+        "done": true,
+        "progress": [
+          0,
+          0,
+          2
+        ]
+      },
+      "after": {
+        "block": 26695710,
+        "indexer_lag": 2,
+        "weth_usd": 1328.35470086,
+        "borrowers": 287,
+        "liquidatable": 0,
+        "liquidations": 42,
+        "repaid_usd": 326232,
+        "seized_eth": 255.3559,
+        "bot_profit_usd": 12971,
+        "debt_usd": 2615178,
+        "underwater_usd": 0,
+        "deficit_usd": 2,
+        "mainnet_misses": 0,
+        "done": true,
+        "progress": [
+          0,
+          42,
+          2
+        ]
+      },
+      "new_deficit_usd": 0
+    },
+    {
+      "name": "eth-14",
+      "steps": "price WETH -14",
+      "machines": 1,
+      "on": {
+        "stack": "worker-0"
+      },
+      "copies_running_ms": 14244,
+      "remapped_ms": 15399,
+      "copy_ready_ms": 21464,
+      "first_progress_ms": 10373,
+      "settled_ms": 22270,
+      "total_ms": 55576,
+      "before": {
+        "block": 26695635,
+        "indexer_lag": 0,
+        "weth_usd": 1509.49397826,
+        "borrowers": 300,
+        "liquidatable": 0,
+        "liquidations": 0,
+        "repaid_usd": 0,
+        "seized_eth": 0,
+        "bot_profit_usd": 0,
+        "debt_usd": 2941335,
+        "underwater_usd": 0,
+        "deficit_usd": 2,
+        "mainnet_misses": 0,
+        "done": true,
+        "progress": [
+          0,
+          0,
+          2
+        ]
+      },
+      "after": {
+        "block": 26695735,
+        "indexer_lag": 35,
+        "weth_usd": 1298.1648213,
+        "borrowers": 269,
+        "liquidatable": 0,
+        "liquidations": 54,
+        "repaid_usd": 510987,
+        "seized_eth": 409.2729,
+        "bot_profit_usd": 20317,
+        "debt_usd": 2430466,
+        "underwater_usd": 0,
+        "deficit_usd": 2,
+        "mainnet_misses": null,
+        "done": true,
+        "progress": [
+          0,
+          54,
+          2
+        ]
+      },
+      "new_deficit_usd": 0
+    },
+    {
+      "name": "eth-16",
+      "steps": "price WETH -16",
+      "machines": 1,
+      "on": {
+        "stack": "worker-1"
+      },
+      "copies_running_ms": 15997,
+      "remapped_ms": 17085,
+      "copy_ready_ms": 22503,
+      "first_progress_ms": 12812,
+      "settled_ms": 20927,
+      "total_ms": 50704,
+      "before": {
+        "block": 26695635,
+        "indexer_lag": 0,
+        "weth_usd": 1509.49397826,
+        "borrowers": 300,
+        "liquidatable": 0,
+        "liquidations": 0,
+        "repaid_usd": 0,
+        "seized_eth": 0,
+        "bot_profit_usd": 0,
+        "debt_usd": 2941335,
+        "underwater_usd": 0,
+        "deficit_usd": 2,
+        "mainnet_misses": 0,
+        "done": true,
+        "progress": [
+          0,
+          0,
+          2
+        ]
+      },
+      "after": {
+        "block": 26695755,
+        "indexer_lag": 21,
+        "weth_usd": 1267.97494173,
+        "borrowers": 257,
+        "liquidatable": 0,
+        "liquidations": 67,
+        "repaid_usd": 667045,
+        "seized_eth": 546.9877,
+        "bot_profit_usd": 26522,
+        "debt_usd": 2274444,
+        "underwater_usd": 0,
+        "deficit_usd": 2,
+        "mainnet_misses": null,
+        "done": true,
+        "progress": [
+          0,
+          67,
+          2
+        ]
+      },
+      "new_deficit_usd": 0
+    },
+    {
+      "name": "eth-18",
+      "steps": "price WETH -18",
+      "machines": 1,
+      "on": {
+        "stack": "worker-0"
+      },
+      "copies_running_ms": 15174,
+      "remapped_ms": 17726,
+      "copy_ready_ms": 22973,
+      "first_progress_ms": 10457,
+      "settled_ms": 21232,
+      "total_ms": 57408,
+      "before": {
+        "block": 26695635,
+        "indexer_lag": 0,
+        "weth_usd": 1509.49397826,
+        "borrowers": 300,
+        "liquidatable": 0,
+        "liquidations": 0,
+        "repaid_usd": 0,
+        "seized_eth": 0,
+        "bot_profit_usd": 0,
+        "debt_usd": 2941335,
+        "underwater_usd": 0,
+        "deficit_usd": 2,
+        "mainnet_misses": null,
+        "done": true,
+        "progress": [
+          0,
+          0,
+          2
+        ]
+      },
+      "after": {
+        "block": 26695747,
+        "indexer_lag": 49,
+        "weth_usd": 1237.78506217,
+        "borrowers": 246,
+        "liquidatable": 0,
+        "liquidations": 80,
+        "repaid_usd": 806682,
+        "seized_eth": 677.6262,
+        "bot_profit_usd": 32073,
+        "debt_usd": 2133402,
+        "underwater_usd": 0,
+        "deficit_usd": 1439,
+        "mainnet_misses": 0,
+        "done": true,
+        "progress": [
+          0,
+          80,
+          1439
+        ]
+      },
+      "new_deficit_usd": 1437
+    },
+    {
+      "name": "eth-2",
+      "steps": "price WETH -2",
+      "machines": 1,
+      "on": {
+        "stack": "worker-0"
+      },
+      "copies_running_ms": 14592,
+      "remapped_ms": 16544,
+      "copy_ready_ms": 22524,
+      "first_progress_ms": null,
+      "settled_ms": 5038,
+      "total_ms": 39443,
+      "before": {
+        "block": 26695635,
+        "indexer_lag": 0,
+        "weth_usd": 1509.49397826,
+        "borrowers": 300,
+        "liquidatable": 0,
+        "liquidations": 0,
+        "repaid_usd": 0,
+        "seized_eth": 0,
+        "bot_profit_usd": 0,
+        "debt_usd": 2941335,
+        "underwater_usd": 0,
+        "deficit_usd": 2,
+        "mainnet_misses": 0,
+        "done": true,
+        "progress": [
+          0,
+          0,
+          2
+        ]
+      },
+      "after": {
+        "block": 26695636,
+        "indexer_lag": 1,
+        "weth_usd": 1479.30409869,
+        "borrowers": 300,
+        "liquidatable": 0,
+        "liquidations": 0,
+        "repaid_usd": 0,
+        "seized_eth": 0,
+        "bot_profit_usd": 0,
+        "debt_usd": 2941335,
+        "underwater_usd": 0,
+        "deficit_usd": 2,
+        "mainnet_misses": 0,
+        "done": true,
+        "progress": [
+          0,
+          0,
+          2
+        ]
+      },
+      "new_deficit_usd": 0
+    },
+    {
+      "name": "eth-20",
+      "steps": "price WETH -20",
+      "machines": 1,
+      "on": {
+        "stack": "worker-1"
+      },
+      "copies_running_ms": 15468,
+      "remapped_ms": 17043,
+      "copy_ready_ms": 22639,
+      "first_progress_ms": 13035,
+      "settled_ms": 25920,
+      "total_ms": 60626,
+      "before": {
+        "block": 26695635,
+        "indexer_lag": 0,
+        "weth_usd": 1509.49397826,
+        "borrowers": 300,
+        "liquidatable": 0,
+        "liquidations": 0,
+        "repaid_usd": 0,
+        "seized_eth": 0,
+        "bot_profit_usd": 0,
+        "debt_usd": 2941335,
+        "underwater_usd": 0,
+        "deficit_usd": 2,
+        "mainnet_misses": 0,
+        "done": true,
+        "progress": [
+          0,
+          0,
+          2
+        ]
+      },
+      "after": {
+        "block": 26695796,
+        "indexer_lag": 0,
+        "weth_usd": 1207.5951826,
+        "borrowers": 232,
+        "liquidatable": 0,
+        "liquidations": 98,
+        "repaid_usd": 985765,
+        "seized_eth": 848.7602,
+        "bot_profit_usd": 39194,
+        "debt_usd": 1948715,
+        "underwater_usd": 0,
+        "deficit_usd": 7086,
+        "mainnet_misses": 0,
+        "done": true,
+        "progress": [
+          0,
+          98,
+          7086
+        ]
+      },
+      "new_deficit_usd": 7084
+    },
+    {
+      "name": "eth-22",
+      "steps": "price WETH -22",
+      "machines": 1,
+      "on": {
+        "stack": "worker-0"
+      },
+      "copies_running_ms": 15430,
+      "remapped_ms": 16530,
+      "copy_ready_ms": 23139,
+      "first_progress_ms": 10562,
+      "settled_ms": 25959,
+      "total_ms": 62105,
+      "before": {
+        "block": 26695635,
+        "indexer_lag": 0,
+        "weth_usd": 1509.49397826,
+        "borrowers": 300,
+        "liquidatable": 0,
+        "liquidations": 0,
+        "repaid_usd": 0,
+        "seized_eth": 0,
+        "bot_profit_usd": 0,
+        "debt_usd": 2941335,
+        "underwater_usd": 0,
+        "deficit_usd": 2,
+        "mainnet_misses": null,
+        "done": true,
+        "progress": [
+          0,
+          0,
+          2
+        ]
+      },
+      "after": {
+        "block": 26695765,
+        "indexer_lag": 37,
+        "weth_usd": 1177.40530304,
+        "borrowers": 219,
+        "liquidatable": 0,
+        "liquidations": 110,
+        "repaid_usd": 1122033,
+        "seized_eth": 990.8611,
+        "bot_profit_usd": 44612,
+        "debt_usd": 1802338,
+        "underwater_usd": 0,
+        "deficit_usd": 17229,
+        "mainnet_misses": 0,
+        "done": true,
+        "progress": [
+          0,
+          110,
+          17229
+        ]
+      },
+      "new_deficit_usd": 17227
+    },
+    {
+      "name": "eth-24",
+      "steps": "price WETH -24",
+      "machines": 1,
+      "on": {
+        "stack": "worker-1"
+      },
+      "copies_running_ms": 14215,
+      "remapped_ms": 15316,
+      "copy_ready_ms": 21556,
+      "first_progress_ms": 11853,
+      "settled_ms": 26266,
+      "total_ms": 58730,
+      "before": {
+        "block": 26695635,
+        "indexer_lag": 0,
+        "weth_usd": 1509.49397826,
+        "borrowers": 300,
+        "liquidatable": 0,
+        "liquidations": 0,
+        "repaid_usd": 0,
+        "seized_eth": 0,
+        "bot_profit_usd": 0,
+        "debt_usd": 2941335,
+        "underwater_usd": 0,
+        "deficit_usd": 2,
+        "mainnet_misses": 0,
+        "done": true,
+        "progress": [
+          0,
+          0,
+          2
+        ]
+      },
+      "after": {
+        "block": 26695798,
+        "indexer_lag": 41,
+        "weth_usd": 1147.21542347,
+        "borrowers": 201,
+        "liquidatable": 0,
+        "liquidations": 122,
+        "repaid_usd": 1264788,
+        "seized_eth": 1146.3194,
+        "bot_profit_usd": 50288,
+        "debt_usd": 1645270,
+        "underwater_usd": 0,
+        "deficit_usd": 31579,
+        "mainnet_misses": 0,
+        "done": true,
+        "progress": [
+          0,
+          122,
+          31579
+        ]
+      },
+      "new_deficit_usd": 31577
+    },
+    {
+      "name": "eth-26",
+      "steps": "price WETH -26",
+      "machines": 1,
+      "on": {
+        "stack": "worker-0"
+      },
+      "copies_running_ms": 16221,
+      "remapped_ms": 18159,
+      "copy_ready_ms": 23517,
+      "first_progress_ms": 11741,
+      "settled_ms": 30870,
+      "total_ms": 68414,
+      "before": {
+        "block": 26695635,
+        "indexer_lag": 0,
+        "weth_usd": 1509.49397826,
+        "borrowers": 300,
+        "liquidatable": 0,
+        "liquidations": 0,
+        "repaid_usd": 0,
+        "seized_eth": 0,
+        "bot_profit_usd": 0,
+        "debt_usd": 2941335,
+        "underwater_usd": 0,
+        "deficit_usd": 2,
+        "mainnet_misses": 0,
+        "done": true,
+        "progress": [
+          0,
+          0,
+          2
+        ]
+      },
+      "after": {
+        "block": 26695833,
+        "indexer_lag": 86,
+        "weth_usd": 1117.02554391,
+        "borrowers": 188,
+        "liquidatable": 0,
+        "liquidations": 134,
+        "repaid_usd": 1396412,
+        "seized_eth": 1299.8207,
+        "bot_profit_usd": 55521,
+        "debt_usd": 1494456,
+        "underwater_usd": 0,
+        "deficit_usd": 50804,
+        "mainnet_misses": 0,
+        "done": true,
+        "progress": [
+          0,
+          134,
+          50804
+        ]
+      },
+      "new_deficit_usd": 50802
+    },
+    {
+      "name": "eth-28",
+      "steps": "price WETH -28",
+      "machines": 1,
+      "on": {
+        "stack": "worker-1"
+      },
+      "copies_running_ms": 15228,
+      "remapped_ms": 16082,
+      "copy_ready_ms": 22391,
+      "first_progress_ms": 14131,
+      "settled_ms": 27107,
+      "total_ms": 60957,
+      "before": {
+        "block": 26695635,
+        "indexer_lag": 0,
+        "weth_usd": 1509.49397826,
+        "borrowers": 300,
+        "liquidatable": 0,
+        "liquidations": 0,
+        "repaid_usd": 0,
+        "seized_eth": 0,
+        "bot_profit_usd": 0,
+        "debt_usd": 2941335,
+        "underwater_usd": 0,
+        "deficit_usd": 2,
+        "mainnet_misses": 0,
+        "done": true,
+        "progress": [
+          0,
+          0,
+          2
+        ]
+      },
+      "after": {
+        "block": 26695783,
+        "indexer_lag": 53,
+        "weth_usd": 1086.83566434,
+        "borrowers": 176,
+        "liquidatable": 0,
+        "liquidations": 147,
+        "repaid_usd": 1491796,
+        "seized_eth": 1427.1789,
+        "bot_profit_usd": 59313,
+        "debt_usd": 1374757,
+        "underwater_usd": 0,
+        "deficit_usd": 75146,
+        "mainnet_misses": 0,
+        "done": true,
+        "progress": [
+          0,
+          147,
+          75146
+        ]
+      },
+      "new_deficit_usd": 75144
+    },
+    {
+      "name": "eth-30",
+      "steps": "price WETH -30",
+      "machines": 1,
+      "on": {
+        "stack": "worker-0"
+      },
+      "copies_running_ms": 14582,
+      "remapped_ms": 15924,
+      "copy_ready_ms": 22709,
+      "first_progress_ms": 12960,
+      "settled_ms": 28283,
+      "total_ms": 61870,
+      "before": {
+        "block": 26695635,
+        "indexer_lag": 0,
+        "weth_usd": 1509.49397826,
+        "borrowers": 300,
+        "liquidatable": 0,
+        "liquidations": 0,
+        "repaid_usd": 0,
+        "seized_eth": 0,
+        "bot_profit_usd": 0,
+        "debt_usd": 2941335,
+        "underwater_usd": 0,
+        "deficit_usd": 2,
+        "mainnet_misses": 0,
+        "done": true,
+        "progress": [
+          0,
+          0,
+          2
+        ]
+      },
+      "after": {
+        "block": 26695800,
+        "indexer_lag": 47,
+        "weth_usd": 1056.64578478,
+        "borrowers": 164,
+        "liquidatable": 0,
+        "liquidations": 159,
+        "repaid_usd": 1599828,
+        "seized_eth": 1574.2614,
+        "bot_profit_usd": 63609,
+        "debt_usd": 1238404,
+        "underwater_usd": 0,
+        "deficit_usd": 103499,
+        "mainnet_misses": 0,
+        "done": true,
+        "progress": [
+          0,
+          159,
+          103499
+        ]
+      },
+      "new_deficit_usd": 103497
+    },
+    {
+      "name": "eth-32",
+      "steps": "price WETH -32",
+      "machines": 1,
+      "on": {
+        "stack": "worker-1"
+      },
+      "copies_running_ms": 14252,
+      "remapped_ms": 16323,
+      "copy_ready_ms": 22012,
+      "first_progress_ms": 13530,
+      "settled_ms": 29754,
+      "total_ms": 64297,
+      "before": {
+        "block": 26695635,
+        "indexer_lag": 0,
+        "weth_usd": 1509.49397826,
+        "borrowers": 300,
+        "liquidatable": 0,
+        "liquidations": 0,
+        "repaid_usd": 0,
+        "seized_eth": 0,
+        "bot_profit_usd": 0,
+        "debt_usd": 2941335,
+        "underwater_usd": 0,
+        "deficit_usd": 2,
+        "mainnet_misses": 0,
+        "done": true,
+        "progress": [
+          0,
+          0,
+          2
+        ]
+      },
+      "after": {
+        "block": 26695866,
+        "indexer_lag": 69,
+        "weth_usd": 1026.45590521,
+        "borrowers": 151,
+        "liquidatable": 0,
+        "liquidations": 171,
+        "repaid_usd": 1680445,
+        "seized_eth": 1702.2253,
+        "bot_profit_usd": 66814,
+        "debt_usd": 1124726,
+        "underwater_usd": 0,
+        "deficit_usd": 136586,
+        "mainnet_misses": 0,
+        "done": true,
+        "progress": [
+          0,
+          171,
+          136586
+        ]
+      },
+      "new_deficit_usd": 136584
+    },
+    {
+      "name": "eth-34",
+      "steps": "price WETH -34",
+      "machines": 1,
+      "on": {
+        "stack": "worker-0"
+      },
+      "copies_running_ms": 15192,
+      "remapped_ms": 16877,
+      "copy_ready_ms": 22351,
+      "first_progress_ms": 10019,
+      "settled_ms": 35454,
+      "total_ms": 69657,
+      "before": {
+        "block": 26695635,
+        "indexer_lag": 0,
+        "weth_usd": 1509.49397826,
+        "borrowers": 300,
+        "liquidatable": 0,
+        "liquidations": 0,
+        "repaid_usd": 0,
+        "seized_eth": 0,
+        "bot_profit_usd": 0,
+        "debt_usd": 2941335,
+        "underwater_usd": 0,
+        "deficit_usd": 2,
+        "mainnet_misses": 0,
+        "done": true,
+        "progress": [
+          0,
+          0,
+          2
+        ]
+      },
+      "after": {
+        "block": 26695866,
+        "indexer_lag": 52,
+        "weth_usd": 996.26602565,
+        "borrowers": 139,
+        "liquidatable": 0,
+        "liquidations": 183,
+        "repaid_usd": 1756592,
+        "seized_eth": 1833.2795,
+        "bot_profit_usd": 69842,
+        "debt_usd": 1011122,
+        "underwater_usd": 0,
+        "deficit_usd": 174069,
+        "mainnet_misses": 0,
+        "done": true,
+        "progress": [
+          0,
+          183,
+          174069
+        ]
+      },
+      "new_deficit_usd": 174067
+    },
+    {
+      "name": "eth-36",
+      "steps": "price WETH -36",
+      "machines": 1,
+      "on": {
+        "stack": "worker-1"
+      },
+      "copies_running_ms": 14250,
+      "remapped_ms": 16012,
+      "copy_ready_ms": 21531,
+      "first_progress_ms": 13737,
+      "settled_ms": 31461,
+      "total_ms": 65308,
+      "before": {
+        "block": 26695635,
+        "indexer_lag": 0,
+        "weth_usd": 1509.49397826,
+        "borrowers": 300,
+        "liquidatable": 0,
+        "liquidations": 0,
+        "repaid_usd": 0,
+        "seized_eth": 0,
+        "bot_profit_usd": 0,
+        "debt_usd": 2941335,
+        "underwater_usd": 0,
+        "deficit_usd": 2,
+        "mainnet_misses": 0,
+        "done": true,
+        "progress": [
+          0,
+          0,
+          2
+        ]
+      },
+      "after": {
+        "block": 26695881,
+        "indexer_lag": 57,
+        "weth_usd": 966.07614608,
+        "borrowers": 122,
+        "liquidatable": 0,
+        "liquidations": 195,
+        "repaid_usd": 1853105,
+        "seized_eth": 1994.4433,
+        "bot_profit_usd": 73679,
+        "debt_usd": 872115,
+        "underwater_usd": 0,
+        "deficit_usd": 216595,
+        "mainnet_misses": 0,
+        "done": true,
+        "progress": [
+          0,
+          195,
+          216595
+        ]
+      },
+      "new_deficit_usd": 216593
+    },
+    {
+      "name": "eth-38",
+      "steps": "price WETH -38",
+      "machines": 1,
+      "on": {
+        "stack": "worker-0"
+      },
+      "copies_running_ms": 15566,
+      "remapped_ms": 17827,
+      "copy_ready_ms": 22742,
+      "first_progress_ms": 11036,
+      "settled_ms": 34317,
+      "total_ms": 70508,
+      "before": {
+        "block": 26695635,
+        "indexer_lag": 0,
+        "weth_usd": 1509.49397826,
+        "borrowers": 300,
+        "liquidatable": 0,
+        "liquidations": 0,
+        "repaid_usd": 0,
+        "seized_eth": 0,
+        "bot_profit_usd": 0,
+        "debt_usd": 2941335,
+        "underwater_usd": 0,
+        "deficit_usd": 2,
+        "mainnet_misses": 0,
+        "done": true,
+        "progress": [
+          0,
+          0,
+          2
+        ]
+      },
+      "after": {
+        "block": 26695887,
+        "indexer_lag": 95,
+        "weth_usd": 935.88626652,
+        "borrowers": 109,
+        "liquidatable": 0,
+        "liquidations": 207,
+        "repaid_usd": 1912642,
+        "seized_eth": 2124.9246,
+        "bot_profit_usd": 76046,
+        "debt_usd": 765509,
+        "underwater_usd": 0,
+        "deficit_usd": 263689,
+        "mainnet_misses": 0,
+        "done": true,
+        "progress": [
+          0,
+          207,
+          263689
+        ]
+      },
+      "new_deficit_usd": 263687
+    },
+    {
+      "name": "eth-4",
+      "steps": "price WETH -4",
+      "machines": 1,
+      "on": {
+        "stack": "worker-1"
+      },
+      "copies_running_ms": 14431,
+      "remapped_ms": 15930,
+      "copy_ready_ms": 22094,
+      "first_progress_ms": null,
+      "settled_ms": 5435,
+      "total_ms": 39429,
+      "before": {
+        "block": 26695635,
+        "indexer_lag": 0,
+        "weth_usd": 1509.49397826,
+        "borrowers": 300,
+        "liquidatable": 0,
+        "liquidations": 0,
+        "repaid_usd": 0,
+        "seized_eth": 0,
+        "bot_profit_usd": 0,
+        "debt_usd": 2941335,
+        "underwater_usd": 0,
+        "deficit_usd": 2,
+        "mainnet_misses": 0,
+        "done": true,
+        "progress": [
+          0,
+          0,
+          2
+        ]
+      },
+      "after": {
+        "block": 26695636,
+        "indexer_lag": 1,
+        "weth_usd": 1449.11421912,
+        "borrowers": 300,
+        "liquidatable": 0,
+        "liquidations": 0,
+        "repaid_usd": 0,
+        "seized_eth": 0,
+        "bot_profit_usd": 0,
+        "debt_usd": 2941335,
+        "underwater_usd": 0,
+        "deficit_usd": 2,
+        "mainnet_misses": 0,
+        "done": true,
+        "progress": [
+          0,
+          0,
+          2
+        ]
+      },
+      "new_deficit_usd": 0
+    },
+    {
+      "name": "eth-40",
+      "steps": "price WETH -40",
+      "machines": 1,
+      "on": {
+        "stack": "worker-1"
+      },
+      "copies_running_ms": 15412,
+      "remapped_ms": 16820,
+      "copy_ready_ms": 22205,
+      "first_progress_ms": 13797,
+      "settled_ms": 29960,
+      "total_ms": 64965,
+      "before": {
+        "block": 26695635,
+        "indexer_lag": 0,
+        "weth_usd": 1509.49397826,
+        "borrowers": 300,
+        "liquidatable": 0,
+        "liquidations": 0,
+        "repaid_usd": 0,
+        "seized_eth": 0,
+        "bot_profit_usd": 0,
+        "debt_usd": 2941335,
+        "underwater_usd": 0,
+        "deficit_usd": 2,
+        "mainnet_misses": 0,
+        "done": true,
+        "progress": [
+          0,
+          0,
+          2
+        ]
+      },
+      "after": {
+        "block": 26695857,
+        "indexer_lag": 32,
+        "weth_usd": 905.69638695,
+        "borrowers": 97,
+        "liquidatable": 0,
+        "liquidations": 220,
+        "repaid_usd": 1966838,
+        "seized_eth": 2257.9737,
+        "bot_profit_usd": 78201,
+        "debt_usd": 659563,
+        "underwater_usd": 0,
+        "deficit_usd": 315464,
+        "mainnet_misses": 0,
+        "done": true,
+        "progress": [
+          0,
+          220,
+          315464
+        ]
+      },
+      "new_deficit_usd": 315462
+    },
+    {
+      "name": "eth-42",
+      "steps": "price WETH -42",
+      "machines": 1,
+      "on": {
+        "stack": "worker-0"
+      },
+      "copies_running_ms": 15100,
+      "remapped_ms": 16761,
+      "copy_ready_ms": 21199,
+      "first_progress_ms": 12291,
+      "settled_ms": 34918,
+      "total_ms": 68347,
+      "before": {
+        "block": 26695635,
+        "indexer_lag": 0,
+        "weth_usd": 1509.49397826,
+        "borrowers": 300,
+        "liquidatable": 0,
+        "liquidations": 0,
+        "repaid_usd": 0,
+        "seized_eth": 0,
+        "bot_profit_usd": 0,
+        "debt_usd": 2941335,
+        "underwater_usd": 0,
+        "deficit_usd": 2,
+        "mainnet_misses": 0,
+        "done": true,
+        "progress": [
+          0,
+          0,
+          2
+        ]
+      },
+      "after": {
+        "block": 26695907,
+        "indexer_lag": 57,
+        "weth_usd": 875.50650739,
+        "borrowers": 85,
+        "liquidatable": 0,
+        "liquidations": 232,
+        "repaid_usd": 2012690,
+        "seized_eth": 2390.2898,
+        "bot_profit_usd": 80024,
+        "debt_usd": 557852,
+        "underwater_usd": 0,
+        "deficit_usd": 371345,
+        "mainnet_misses": 0,
+        "done": true,
+        "progress": [
+          0,
+          232,
+          371345
+        ]
+      },
+      "new_deficit_usd": 371343
+    },
+    {
+      "name": "eth-44",
+      "steps": "price WETH -44",
+      "machines": 1,
+      "on": {
+        "stack": "worker-1"
+      },
+      "copies_running_ms": 15072,
+      "remapped_ms": 16474,
+      "copy_ready_ms": 22144,
+      "first_progress_ms": 14822,
+      "settled_ms": 32910,
+      "total_ms": 67938,
+      "before": {
+        "block": 26695635,
+        "indexer_lag": 0,
+        "weth_usd": 1509.49397826,
+        "borrowers": 300,
+        "liquidatable": 0,
+        "liquidations": 0,
+        "repaid_usd": 0,
+        "seized_eth": 0,
+        "bot_profit_usd": 0,
+        "debt_usd": 2941335,
+        "underwater_usd": 0,
+        "deficit_usd": 2,
+        "mainnet_misses": null,
+        "done": true,
+        "progress": [
+          0,
+          0,
+          2
+        ]
+      },
+      "after": {
+        "block": 26695968,
+        "indexer_lag": 47,
+        "weth_usd": 845.31662782,
+        "borrowers": 71,
+        "liquidatable": 0,
+        "liquidations": 244,
+        "repaid_usd": 2054460,
+        "seized_eth": 2527.0347,
+        "bot_profit_usd": 81685,
+        "debt_usd": 455879,
+        "underwater_usd": 0,
+        "deficit_usd": 431573,
+        "mainnet_misses": 0,
+        "done": true,
+        "progress": [
+          0,
+          244,
+          431573
+        ]
+      },
+      "new_deficit_usd": 431571
+    },
+    {
+      "name": "eth-46",
+      "steps": "price WETH -46",
+      "machines": 1,
+      "on": {
+        "stack": "worker-0"
+      },
+      "copies_running_ms": 13954,
+      "remapped_ms": 16242,
+      "copy_ready_ms": 20364,
+      "first_progress_ms": 14701,
+      "settled_ms": 38336,
+      "total_ms": 73523,
+      "before": {
+        "block": 26695635,
+        "indexer_lag": 0,
+        "weth_usd": 1509.49397826,
+        "borrowers": 300,
+        "liquidatable": 0,
+        "liquidations": 0,
+        "repaid_usd": 0,
+        "seized_eth": 0,
+        "bot_profit_usd": 0,
+        "debt_usd": 2941335,
+        "underwater_usd": 0,
+        "deficit_usd": 2,
+        "mainnet_misses": null,
+        "done": true,
+        "progress": [
+          0,
+          0,
+          2
+        ]
+      },
+      "after": {
+        "block": 26695994,
+        "indexer_lag": 50,
+        "weth_usd": 815.12674826,
+        "borrowers": 55,
+        "liquidatable": 0,
+        "liquidations": 256,
+        "repaid_usd": 2101441,
+        "seized_eth": 2680.5571,
+        "bot_profit_usd": 83553,
+        "debt_usd": 344078,
+        "underwater_usd": 0,
+        "deficit_usd": 496419,
+        "mainnet_misses": 0,
+        "done": true,
+        "progress": [
+          0,
+          256,
+          496419
+        ]
+      },
+      "new_deficit_usd": 496417
+    },
+    {
+      "name": "eth-48",
+      "steps": "price WETH -48",
+      "machines": 1,
+      "on": {
+        "stack": "worker-1"
+      },
+      "copies_running_ms": 14665,
+      "remapped_ms": 16165,
+      "copy_ready_ms": 21382,
+      "first_progress_ms": 13729,
+      "settled_ms": 33670,
+      "total_ms": 68003,
+      "before": {
+        "block": 26695635,
+        "indexer_lag": 0,
+        "weth_usd": 1509.49397826,
+        "borrowers": 300,
+        "liquidatable": 0,
+        "liquidations": 0,
+        "repaid_usd": 0,
+        "seized_eth": 0,
+        "bot_profit_usd": 0,
+        "debt_usd": 2941335,
+        "underwater_usd": 0,
+        "deficit_usd": 2,
+        "mainnet_misses": 0,
+        "done": true,
+        "progress": [
+          0,
+          0,
+          2
+        ]
+      },
+      "after": {
+        "block": 26695983,
+        "indexer_lag": 82,
+        "weth_usd": 784.93686869,
+        "borrowers": 42,
+        "liquidatable": 0,
+        "liquidations": 274,
+        "repaid_usd": 2138813,
+        "seized_eth": 2833.1604,
+        "bot_profit_usd": 85039,
+        "debt_usd": 237098,
+        "underwater_usd": 0,
+        "deficit_usd": 566050,
+        "mainnet_misses": 0,
+        "done": true,
+        "progress": [
+          0,
+          274,
+          566050
+        ]
+      },
+      "new_deficit_usd": 566048
+    },
+    {
+      "name": "eth-50",
+      "steps": "price WETH -50",
+      "machines": 1,
+      "on": {
+        "stack": "worker-0"
+      },
+      "copies_running_ms": 14208,
+      "remapped_ms": 14129,
+      "copy_ready_ms": 19722,
+      "first_progress_ms": 15084,
+      "settled_ms": 43463,
+      "total_ms": 72641,
+      "before": {
+        "block": 26695635,
+        "indexer_lag": 0,
+        "weth_usd": 1509.49397826,
+        "borrowers": 300,
+        "liquidatable": 0,
+        "liquidations": 0,
+        "repaid_usd": 0,
+        "seized_eth": 0,
+        "bot_profit_usd": 0,
+        "debt_usd": 2941335,
+        "underwater_usd": 0,
+        "deficit_usd": 2,
+        "mainnet_misses": 0,
+        "done": true,
+        "progress": [
+          0,
+          0,
+          2
+        ]
+      },
+      "after": {
+        "block": 26695967,
+        "indexer_lag": 15,
+        "weth_usd": 754.74698913,
+        "borrowers": 31,
+        "liquidatable": 0,
+        "liquidations": 286,
+        "repaid_usd": 2149852,
+        "seized_eth": 2961.694,
+        "bot_profit_usd": 85478,
+        "debt_usd": 152343,
+        "underwater_usd": 0,
+        "deficit_usd": 639787,
+        "mainnet_misses": 0,
+        "done": true,
+        "progress": [
+          0,
+          286,
+          639787
+        ]
+      },
+      "new_deficit_usd": 639785
+    },
+    {
+      "name": "eth-52",
+      "steps": "price WETH -52",
+      "machines": 1,
+      "on": {
+        "stack": "worker-1"
+      },
+      "copies_running_ms": 14080,
+      "remapped_ms": 15340,
+      "copy_ready_ms": 20485,
+      "first_progress_ms": 14767,
+      "settled_ms": 35351,
+      "total_ms": 69264,
+      "before": {
+        "block": 26695635,
+        "indexer_lag": 0,
+        "weth_usd": 1509.49397826,
+        "borrowers": 300,
+        "liquidatable": 0,
+        "liquidations": 0,
+        "repaid_usd": 0,
+        "seized_eth": 0,
+        "bot_profit_usd": 0,
+        "debt_usd": 2941335,
+        "underwater_usd": 0,
+        "deficit_usd": 2,
+        "mainnet_misses": 0,
+        "done": true,
+        "progress": [
+          0,
+          0,
+          2
+        ]
+      },
+      "after": {
+        "block": 26695954,
+        "indexer_lag": 49,
+        "weth_usd": 724.55710956,
+        "borrowers": 17,
+        "liquidatable": 0,
+        "liquidations": 300,
+        "repaid_usd": 2158929,
+        "seized_eth": 3098.1229,
+        "bot_profit_usd": 85838,
+        "debt_usd": 65142,
+        "underwater_usd": 0,
+        "deficit_usd": 717931,
+        "mainnet_misses": 0,
+        "done": true,
+        "progress": [
+          0,
+          300,
+          717931
+        ]
+      },
+      "new_deficit_usd": 717929
+    },
+    {
+      "name": "eth-54",
+      "steps": "price WETH -54",
+      "machines": 1,
+      "on": {
+        "stack": "worker-0"
+      },
+      "copies_running_ms": 14282,
+      "remapped_ms": 17373,
+      "copy_ready_ms": 22508,
+      "first_progress_ms": 12297,
+      "settled_ms": 38901,
+      "total_ms": 73695,
+      "before": {
+        "block": 26695635,
+        "indexer_lag": 0,
+        "weth_usd": 1509.49397826,
+        "borrowers": 300,
+        "liquidatable": 0,
+        "liquidations": 0,
+        "repaid_usd": 0,
+        "seized_eth": 0,
+        "bot_profit_usd": 0,
+        "debt_usd": 2941335,
+        "underwater_usd": 0,
+        "deficit_usd": 2,
+        "mainnet_misses": 0,
+        "done": true,
+        "progress": [
+          0,
+          0,
+          2
+        ]
+      },
+      "after": {
+        "block": 26696018,
+        "indexer_lag": 82,
+        "weth_usd": 694.36722999,
+        "borrowers": 6,
+        "liquidatable": 0,
+        "liquidations": 300,
+        "repaid_usd": 2118944,
+        "seized_eth": 3172.9502,
+        "bot_profit_usd": 84249,
+        "debt_usd": 22920,
+        "underwater_usd": 0,
+        "deficit_usd": 800147,
+        "mainnet_misses": 0,
+        "done": true,
+        "progress": [
+          0,
+          300,
+          800147
+        ]
+      },
+      "new_deficit_usd": 800145
+    },
+    {
+      "name": "eth-56",
+      "steps": "price WETH -56",
+      "machines": 1,
+      "on": {
+        "stack": "worker-1"
+      },
+      "copies_running_ms": 14402,
+      "remapped_ms": 15959,
+      "copy_ready_ms": 21100,
+      "first_progress_ms": 13364,
+      "settled_ms": 34381,
+      "total_ms": 68193,
+      "before": {
+        "block": 26695635,
+        "indexer_lag": 0,
+        "weth_usd": 1509.49397826,
+        "borrowers": 300,
+        "liquidatable": 0,
+        "liquidations": 0,
+        "repaid_usd": 0,
+        "seized_eth": 0,
+        "bot_profit_usd": 0,
+        "debt_usd": 2941335,
+        "underwater_usd": 0,
+        "deficit_usd": 2,
+        "mainnet_misses": 0,
+        "done": true,
+        "progress": [
+          0,
+          0,
+          2
+        ]
+      },
+      "after": {
+        "block": 26695946,
+        "indexer_lag": 31,
+        "weth_usd": 664.17735043,
+        "borrowers": 0,
+        "liquidatable": 0,
+        "liquidations": 300,
+        "repaid_usd": 2055321,
+        "seized_eth": 3217.575,
+        "bot_profit_usd": 81719,
+        "debt_usd": 0,
+        "underwater_usd": 0,
+        "deficit_usd": 886695,
+        "mainnet_misses": 0,
+        "done": true,
+        "progress": [
+          0,
+          300,
+          886695
+        ]
+      },
+      "new_deficit_usd": 886693
+    },
+    {
+      "name": "eth-58",
+      "steps": "price WETH -58",
+      "machines": 1,
+      "on": {
+        "stack": "worker-0"
+      },
+      "copies_running_ms": 15332,
+      "remapped_ms": 17305,
+      "copy_ready_ms": 24040,
+      "first_progress_ms": 10658,
+      "settled_ms": 35820,
+      "total_ms": 72454,
+      "before": {
+        "block": 26695635,
+        "indexer_lag": 0,
+        "weth_usd": 1509.49397826,
+        "borrowers": 300,
+        "liquidatable": 0,
+        "liquidations": 0,
+        "repaid_usd": 0,
+        "seized_eth": 0,
+        "bot_profit_usd": 0,
+        "debt_usd": 2941335,
+        "underwater_usd": 0,
+        "deficit_usd": 2,
+        "mainnet_misses": 0,
+        "done": true,
+        "progress": [
+          0,
+          0,
+          2
+        ]
+      },
+      "after": {
+        "block": 26695937,
+        "indexer_lag": 66,
+        "weth_usd": 633.98747086,
+        "borrowers": 0,
+        "liquidatable": 0,
+        "liquidations": 300,
+        "repaid_usd": 1964004,
+        "seized_eth": 3221.0293,
+        "bot_profit_usd": 78088,
+        "debt_usd": 0,
+        "underwater_usd": 0,
+        "deficit_usd": 978013,
+        "mainnet_misses": 0,
+        "done": true,
+        "progress": [
+          0,
+          300,
+          978013
+        ]
+      },
+      "new_deficit_usd": 978011
+    },
+    {
+      "name": "eth-6",
+      "steps": "price WETH -6",
+      "machines": 1,
+      "on": {
+        "stack": "worker-0"
+      },
+      "copies_running_ms": 14787,
+      "remapped_ms": 18116,
+      "copy_ready_ms": 23121,
+      "first_progress_ms": 9269,
+      "settled_ms": 9288,
+      "total_ms": 44982,
+      "before": {
+        "block": 26695635,
+        "indexer_lag": 0,
+        "weth_usd": 1509.49397826,
+        "borrowers": 300,
+        "liquidatable": 0,
+        "liquidations": 0,
+        "repaid_usd": 0,
+        "seized_eth": 0,
+        "bot_profit_usd": 0,
+        "debt_usd": 2941335,
+        "underwater_usd": 0,
+        "deficit_usd": 2,
+        "mainnet_misses": null,
+        "done": true,
+        "progress": [
+          0,
+          0,
+          2
+        ]
+      },
+      "after": {
+        "block": 26695653,
+        "indexer_lag": 17,
+        "weth_usd": 1418.92433956,
+        "borrowers": 300,
+        "liquidatable": 0,
+        "liquidations": 6,
+        "repaid_usd": 30555,
+        "seized_eth": 22.3901,
+        "bot_profit_usd": 1215,
+        "debt_usd": 2910787,
+        "underwater_usd": 0,
+        "deficit_usd": 2,
+        "mainnet_misses": 0,
+        "done": true,
+        "progress": [
+          0,
+          6,
+          2
+        ]
+      },
+      "new_deficit_usd": 0
+    },
+    {
+      "name": "eth-60",
+      "steps": "price WETH -60",
+      "machines": 1,
+      "on": {
+        "stack": "worker-1"
+      },
+      "copies_running_ms": 13847,
+      "remapped_ms": 14822,
+      "copy_ready_ms": 20261,
+      "first_progress_ms": 13708,
+      "settled_ms": 35621,
+      "total_ms": 69054,
+      "before": {
+        "block": 26695635,
+        "indexer_lag": 0,
+        "weth_usd": 1509.49397826,
+        "borrowers": 300,
+        "liquidatable": 0,
+        "liquidations": 0,
+        "repaid_usd": 0,
+        "seized_eth": 0,
+        "bot_profit_usd": 0,
+        "debt_usd": 2941335,
+        "underwater_usd": 0,
+        "deficit_usd": 2,
+        "mainnet_misses": 0,
+        "done": true,
+        "progress": [
+          0,
+          0,
+          2
+        ]
+      },
+      "after": {
+        "block": 26696003,
+        "indexer_lag": 6,
+        "weth_usd": 603.7975913,
+        "borrowers": 0,
+        "liquidatable": 0,
+        "liquidations": 300,
+        "repaid_usd": 1870480,
+        "seized_eth": 3221.0293,
+        "bot_profit_usd": 74370,
+        "debt_usd": 0,
+        "underwater_usd": 0,
+        "deficit_usd": 1071537,
+        "mainnet_misses": 0,
+        "done": true,
+        "progress": [
+          0,
+          300,
+          1071537
+        ]
+      },
+      "new_deficit_usd": 1071535
+    },
+    {
+      "name": "eth-8",
+      "steps": "price WETH -8",
+      "machines": 1,
+      "on": {
+        "stack": "worker-1"
+      },
+      "copies_running_ms": 14653,
+      "remapped_ms": 15285,
+      "copy_ready_ms": 21196,
+      "first_progress_ms": 13248,
+      "settled_ms": 13263,
+      "total_ms": 47216,
+      "before": {
+        "block": 26695635,
+        "indexer_lag": 0,
+        "weth_usd": 1509.49397826,
+        "borrowers": 300,
+        "liquidatable": 0,
+        "liquidations": 0,
+        "repaid_usd": 0,
+        "seized_eth": 0,
+        "bot_profit_usd": 0,
+        "debt_usd": 2941335,
+        "underwater_usd": 0,
+        "deficit_usd": 2,
+        "mainnet_misses": 0,
+        "done": true,
+        "progress": [
+          0,
+          0,
+          2
+        ]
+      },
+      "after": {
+        "block": 26695692,
+        "indexer_lag": 45,
+        "weth_usd": 1388.73445999,
+        "borrowers": 300,
+        "liquidatable": 0,
+        "liquidations": 18,
+        "repaid_usd": 110195,
+        "seized_eth": 82.5041,
+        "bot_profit_usd": 4381,
+        "debt_usd": 2831165,
+        "underwater_usd": 0,
+        "deficit_usd": 2,
+        "mainnet_misses": 0,
+        "done": true,
+        "progress": [
+          0,
+          18,
+          2
+        ]
+      },
+      "new_deficit_usd": 0
+    }
+  ]
+}

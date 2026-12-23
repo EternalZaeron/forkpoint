@@ -1,0 +1,471 @@
+{
+  "stack": {
+    "stack": "pair",
+    "range": "10.96.158.0/24",
+    "network": "net_8793b2689861708523f2",
+    "paused_ms": 28,
+    "guest_service": true,
+    "machines": [
+      {
+        "name": "srv",
+        "address": "10.96.158.10",
+        "point": "pnt_d69630657ad590487fd6",
+        "disk": "dsk_a15607177823da122743",
+        "machine": "mch_55ca7317dfa3b3705fd5"
+      },
+      {
+        "name": "cli",
+        "address": "10.96.158.11",
+        "point": "pnt_27c7377121390d75cd46",
+        "disk": "dsk_9baa85b19936ad7295bc",
+        "machine": "mch_996181821ee8510f889d"
+      }
+    ]
+  },
+  "parallel": 7,
+  "wall_ms": 21626,
+  "table": "lines|.after.lines\nclosed|.after.closed\ninternet|.after.internet\nsrv connections|.after.srv_by_old_address.ever",
+  "scenarios": [
+    {
+      "name": "cut-and-heal",
+      "steps": "mark a; wait 1; cut cli srv; wait 1; mark cut; wait 2; mark b; heal cli srv; wait 8; mark end",
+      "machines": 2,
+      "on": {
+        "srv": "worker-1",
+        "cli": "worker-0"
+      },
+      "copies_running_ms": 5566,
+      "remapped_ms": 5613,
+      "copy_ready_ms": 5697,
+      "first_progress_ms": null,
+      "settled_ms": 1577,
+      "total_ms": 21365,
+      "before": {
+        "lines": 57,
+        "marks": {},
+        "connection": "10.96.158.11:60910 10.96.158.10:9000",
+        "closed": false,
+        "error": null,
+        "srv_by_name": {
+          "ever": 1,
+          "open": 1
+        },
+        "srv_by_old_address": {
+          "ever": 1,
+          "open": 1
+        },
+        "internet": false,
+        "done": false,
+        "progress": 0
+      },
+      "after": {
+        "lines": 332,
+        "marks": {
+          "a": {
+            "lines": 58,
+            "at": 1798049647322
+          },
+          "cut": {
+            "lines": 79,
+            "at": 1798049649456
+          },
+          "b": {
+            "lines": 79,
+            "at": 1798049651492
+          },
+          "end": {
+            "lines": 301,
+            "at": 1798049659606
+          }
+        },
+        "connection": "10.96.158.11:60910 10.96.158.10:9000",
+        "closed": false,
+        "error": null,
+        "srv_by_name": {
+          "ever": 1,
+          "open": 1
+        },
+        "srv_by_old_address": {
+          "ever": 1,
+          "open": 1
+        },
+        "internet": false,
+        "done": true,
+        "progress": 4
+      },
+      "new_deficit_usd": null
+    },
+    {
+      "name": "keeps-connection",
+      "steps": "mark a; wait 2; mark end",
+      "machines": 2,
+      "on": {
+        "srv": "worker-0",
+        "cli": "worker-1"
+      },
+      "copies_running_ms": 5366,
+      "remapped_ms": 5458,
+      "copy_ready_ms": 5554,
+      "first_progress_ms": null,
+      "settled_ms": 1574,
+      "total_ms": 10975,
+      "before": {
+        "lines": 64,
+        "marks": {},
+        "connection": "10.96.158.11:60910 10.96.158.10:9000",
+        "closed": false,
+        "error": null,
+        "srv_by_name": {
+          "ever": 1,
+          "open": 1
+        },
+        "srv_by_old_address": {
+          "ever": 1,
+          "open": 1
+        },
+        "internet": false,
+        "done": false,
+        "progress": 0
+      },
+      "after": {
+        "lines": 136,
+        "marks": {
+          "a": {
+            "lines": 64,
+            "at": 1798049647188
+          },
+          "end": {
+            "lines": 105,
+            "at": 1798049649225
+          }
+        },
+        "connection": "10.96.158.11:60910 10.96.158.10:9000",
+        "closed": false,
+        "error": null,
+        "srv_by_name": {
+          "ever": 1,
+          "open": 1
+        },
+        "srv_by_old_address": {
+          "ever": 1,
+          "open": 1
+        },
+        "internet": false,
+        "done": true,
+        "progress": 2
+      },
+      "new_deficit_usd": null
+    },
+    {
+      "name": "kill-srv",
+      "steps": "mark a; kill srv; wait 1; mark killed; wait 2; mark end",
+      "machines": 2,
+      "on": {
+        "srv": "worker-1",
+        "cli": "worker-0"
+      },
+      "copies_running_ms": 5473,
+      "remapped_ms": 5539,
+      "copy_ready_ms": 5611,
+      "first_progress_ms": null,
+      "settled_ms": 1577,
+      "total_ms": 12086,
+      "before": {
+        "lines": 54,
+        "marks": {},
+        "connection": "10.96.158.11:60910 10.96.158.10:9000",
+        "closed": false,
+        "error": null,
+        "srv_by_name": {
+          "ever": 1,
+          "open": 1
+        },
+        "srv_by_old_address": {
+          "ever": 1,
+          "open": 1
+        },
+        "internet": false,
+        "done": false,
+        "progress": 0
+      },
+      "after": {
+        "lines": 56,
+        "marks": {
+          "a": {
+            "lines": 55,
+            "at": 1798049647243
+          },
+          "killed": {
+            "lines": 56,
+            "at": 1798049648302
+          },
+          "end": {
+            "lines": 56,
+            "at": 1798049650337
+          }
+        },
+        "connection": "10.96.158.11:60910 10.96.158.10:9000",
+        "closed": false,
+        "error": null,
+        "srv_by_name": null,
+        "srv_by_old_address": null,
+        "internet": false,
+        "done": true,
+        "progress": 3
+      },
+      "new_deficit_usd": null
+    },
+    {
+      "name": "pause-srv",
+      "steps": "mark a; pause srv; wait 1; mark paused; wait 2; mark b; resume srv; wait 3; mark end",
+      "machines": 2,
+      "on": {
+        "srv": "worker-0",
+        "cli": "worker-1"
+      },
+      "copies_running_ms": 5314,
+      "remapped_ms": 5432,
+      "copy_ready_ms": 5535,
+      "first_progress_ms": null,
+      "settled_ms": 1586,
+      "total_ms": 15101,
+      "before": {
+        "lines": 65,
+        "marks": {},
+        "connection": "10.96.158.11:60910 10.96.158.10:9000",
+        "closed": false,
+        "error": null,
+        "srv_by_name": {
+          "ever": 1,
+          "open": 1
+        },
+        "srv_by_old_address": {
+          "ever": 1,
+          "open": 1
+        },
+        "internet": false,
+        "done": false,
+        "progress": 0
+      },
+      "after": {
+        "lines": 157,
+        "marks": {
+          "a": {
+            "lines": 65,
+            "at": 1798049647182
+          },
+          "paused": {
+            "lines": 66,
+            "at": 1798049648243
+          },
+          "b": {
+            "lines": 66,
+            "at": 1798049650279
+          },
+          "end": {
+            "lines": 126,
+            "at": 1798049653344
+          }
+        },
+        "connection": "10.96.158.11:60910 10.96.158.10:9000",
+        "closed": false,
+        "error": null,
+        "srv_by_name": {
+          "ever": 1,
+          "open": 1
+        },
+        "srv_by_old_address": {
+          "ever": 1,
+          "open": 1
+        },
+        "internet": false,
+        "done": true,
+        "progress": 4
+      },
+      "new_deficit_usd": null
+    },
+    {
+      "name": "twin-1",
+      "steps": "mark a; wait 2; mark end",
+      "machines": 2,
+      "on": {
+        "srv": "worker-0",
+        "cli": "worker-1"
+      },
+      "copies_running_ms": 5370,
+      "remapped_ms": 5444,
+      "copy_ready_ms": 5549,
+      "first_progress_ms": null,
+      "settled_ms": 1577,
+      "total_ms": 10960,
+      "before": {
+        "lines": 63,
+        "marks": {},
+        "connection": "10.96.158.11:60910 10.96.158.10:9000",
+        "closed": false,
+        "error": null,
+        "srv_by_name": {
+          "ever": 1,
+          "open": 1
+        },
+        "srv_by_old_address": {
+          "ever": 1,
+          "open": 1
+        },
+        "internet": false,
+        "done": false,
+        "progress": 0
+      },
+      "after": {
+        "lines": 136,
+        "marks": {
+          "a": {
+            "lines": 64,
+            "at": 1798049647183
+          },
+          "end": {
+            "lines": 105,
+            "at": 1798049649222
+          }
+        },
+        "connection": "10.96.158.11:60910 10.96.158.10:9000",
+        "closed": false,
+        "error": null,
+        "srv_by_name": {
+          "ever": 1,
+          "open": 1
+        },
+        "srv_by_old_address": {
+          "ever": 1,
+          "open": 1
+        },
+        "internet": false,
+        "done": true,
+        "progress": 2
+      },
+      "new_deficit_usd": null
+    },
+    {
+      "name": "twin-2",
+      "steps": "mark a; wait 2; mark end",
+      "machines": 2,
+      "on": {
+        "srv": "worker-1",
+        "cli": "worker-0"
+      },
+      "copies_running_ms": 5496,
+      "remapped_ms": 5545,
+      "copy_ready_ms": 5639,
+      "first_progress_ms": null,
+      "settled_ms": 1587,
+      "total_ms": 11091,
+      "before": {
+        "lines": 56,
+        "marks": {},
+        "connection": "10.96.158.11:60910 10.96.158.10:9000",
+        "closed": false,
+        "error": null,
+        "srv_by_name": {
+          "ever": 1,
+          "open": 1
+        },
+        "srv_by_old_address": {
+          "ever": 1,
+          "open": 1
+        },
+        "internet": false,
+        "done": false,
+        "progress": 0
+      },
+      "after": {
+        "lines": 129,
+        "marks": {
+          "a": {
+            "lines": 57,
+            "at": 1798049647292
+          },
+          "end": {
+            "lines": 98,
+            "at": 1798049649331
+          }
+        },
+        "connection": "10.96.158.11:60910 10.96.158.10:9000",
+        "closed": false,
+        "error": null,
+        "srv_by_name": {
+          "ever": 1,
+          "open": 1
+        },
+        "srv_by_old_address": {
+          "ever": 1,
+          "open": 1
+        },
+        "internet": false,
+        "done": true,
+        "progress": 2
+      },
+      "new_deficit_usd": null
+    },
+    {
+      "name": "twin-3",
+      "steps": "mark a; wait 2; mark end",
+      "machines": 2,
+      "on": {
+        "srv": "worker-0",
+        "cli": "worker-1"
+      },
+      "copies_running_ms": 5377,
+      "remapped_ms": 5468,
+      "copy_ready_ms": 5548,
+      "first_progress_ms": null,
+      "settled_ms": 1577,
+      "total_ms": 10969,
+      "before": {
+        "lines": 64,
+        "marks": {},
+        "connection": "10.96.158.11:60910 10.96.158.10:9000",
+        "closed": false,
+        "error": null,
+        "srv_by_name": {
+          "ever": 1,
+          "open": 1
+        },
+        "srv_by_old_address": {
+          "ever": 1,
+          "open": 1
+        },
+        "internet": false,
+        "done": false,
+        "progress": 0
+      },
+      "after": {
+        "lines": 136,
+        "marks": {
+          "a": {
+            "lines": 65,
+            "at": 1798049647199
+          },
+          "end": {
+            "lines": 105,
+            "at": 1798049649239
+          }
+        },
+        "connection": "10.96.158.11:60910 10.96.158.10:9000",
+        "closed": false,
+        "error": null,
+        "srv_by_name": {
+          "ever": 1,
+          "open": 1
+        },
+        "srv_by_old_address": {
+          "ever": 1,
+          "open": 1
+        },
+        "internet": false,
+        "done": true,
+        "progress": 2
+      },
+      "new_deficit_usd": null
+    }
+  ]
+}
