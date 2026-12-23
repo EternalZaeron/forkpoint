@@ -55,6 +55,18 @@ must_fail bad-machine "a step on a machine the stack has not fails it"          
 must_fail act-fails   "a step act.sh refuses fails it"                          "step failed: mark"
 must_fail cut-one     "cut with one machine fails it"                           "step failed: cut srv"
 
+# The guest service's fallback: when it says nothing in time (here at once, TRANSLATE_WAIT=0),
+# forkpoint translates the machine from outside, and the connection still holds.
+if [ "${1:-}" != --control ]; then
+  printf 'fallback  mark a; wait 2; mark end\n' > "$STATE/fallback.txt"
+  out=$(TRANSLATE_WAIT=0 bin/forkpoint run pair "$STATE/fallback.txt" 2>&1)
+  fsum="$(sed -n 's/^results: //p' <<<"$out")/summary.json"
+  if jq -e '.scenarios[0] | (.translated_from_outside | sort) == ["cli", "srv"] and
+            (.after.marks.end.lines - .after.marks.a.lines) >= 30 and (.after.closed | not)' "$fsum" >/dev/null 2>&1; then
+    printf '  ok    %-18s %s\n' fallback "a copy the guest service did not answer for is translated from outside, and keeps its connection"
+  else printf '  FAIL  %-18s %s\n' fallback "a copy the guest service did not answer for is translated from outside, and keeps its connection"; fails=$((fails + 1)); fi
+fi
+
 # With two workers or more: machines moved to another worker while they run.
 if [ "$(vx node list --json | jq '[.. | objects | select(.kind? == "worker")] | length')" -ge 2 ]; then
   out=$(bin/forkpoint run pair test/pair-cluster.txt 2>&1) || { echo "$out"; exit 1; }
@@ -78,5 +90,14 @@ if [ "$(vx node list --json | jq '[.. | objects | select(.kind? == "worker")] | 
       | ([$gs[] | select((.[0] - .[1]) >= ($x.marks.a.at // 0) and (.[0] - .[1]) <= ($x.marks.moved.at // 0)) | .[1]] | max // 0) as $g
       | "        \($s): the connection stood still for at most \($g) ms"' "$sum"
   done
+fi
+# Every copy above is gone, whether it passed or failed: no machine, disk or network of one is left.
+left=$(vx machine list --json | jq '[.machines[] | select(.name | startswith("fp-"))] | length')
+left_d=$(vx disk list --json | jq '[.disks[] | select(.name | startswith("fp-"))] | length')
+left_n=$(vx network list --json | jq '[.networks[] | select(.name | startswith("fp-"))] | length')
+if [ "$left" = 0 ] && [ "$left_d" = 0 ] && [ "$left_n" = 0 ]; then
+  printf '  ok    %-18s %s\n' "cleanup" "no copy left: 0 machines, 0 disks, 0 networks"
+else
+  printf '  FAIL  %-18s %s\n' "cleanup" "left behind: $left machines, $left_d disks, $left_n networks"; fails=$((fails + 1))
 fi
 [ "$fails" = 0 ] && echo "all passed" || { echo "$fails failed: $dir"; exit 1; }

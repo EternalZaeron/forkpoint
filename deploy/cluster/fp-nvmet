@@ -9,6 +9,9 @@ c=/sys/kernel/config/nvmet; s=$c/subsystems/nqn.2026-12.forkpoint:pool
 mkdir $s; echo 1 > $s/attr_allow_any_host
 mkdir $s/namespaces/1
 echo $f > $s/namespaces/1/device_path
+# Through the host's page cache: points are read many times over, by every copy made from them,
+# and O_DIRECT (the default for a file) sent every read to the disk (pd-balanced: ~170 MB/s).
+echo 1 > $s/namespaces/1/buffered_io
 echo 8283aa2b-9be8-4644-b247-7e24b3c68962 > $s/namespaces/1/device_nguid
 echo 1 > $s/namespaces/1/enable
 mkdir -p $c/ports/1

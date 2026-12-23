@@ -113,10 +113,11 @@ cmd_prepare() {
   # A prepare that fails half way leaves nothing behind: its machines, their disks, its network.
   # shellcheck disable=SC2329
   prepare_failed() {
+    set +e
     local m d
     for m in "${ids[@]}"; do remove_machine "$m" & done; wait
     for d in "${disks[@]}"; do vx disk remove "$d" >/dev/null 2>&1 || true; done
-    [ -n "$net" ] && vx network remove "$net" >/dev/null 2>&1
+    [ -n "$net" ] && remove_network "$net"
     say "prepare of $name failed: removed what it had made"
   }
   trap 'prepare_failed' EXIT
@@ -218,7 +219,7 @@ scenario() {
   name=$1; steps=$2; out=$3; dir=$4; keep=$5; state=$6; index=${7:-0}
   log="$out/$name.log"; ids=(); net=""; tmp=$(mktemp -d)
   # n, ids, net, tmp are not local: the EXIT trap, which runs after this returns, needs them.
-  n=0; local T T0 base old i m Tcopy Tremap ready base_r cur last
+  n=0; local T T0 base old i m mn Tcopy Tremap ready base_r cur last fallback=()
   trap 'scenario_exit $?' EXIT
   trap 'exit 143' TERM
   load_stack "$dir"
@@ -245,17 +246,26 @@ scenario() {
   if [ "${FORKPOINT_NO_REMAP:-0}" = 1 ]; then
     echo "addresses left as virtax gives them (FORKPOINT_NO_REMAP=1)" >> "$log"
   elif jq -e .guest_service "$state" >/dev/null; then
-    # The guest service in each machine does it; wait until every one says it has.
+    # The guest service in each machine does it; wait until every one says it has. One that has
+    # not said so in TRANSLATE_WAIT seconds (seen once in some 570 machines) is looked at, for
+    # the log, and then translated from outside, as without the service; the result says so.
+    local wait_tr=$(( ${TRANSLATE_WAIT:-15} * 1000 ))
     for i in $(seq 0 $((n - 1))); do
+      [ "$wait_tr" -gt 0 ] || break   # TRANSLATE_WAIT=0: do not ask the service at all (a test)
       until vx machine exec "${ids[$i]}" --no-terminal --timeout 5s -- cat /run/forkpoint-net > "$tmp/tr.$i" 2>/dev/null; do
-        [ $(( $(now) - T0 )) -ge $(( LIMIT * 1000 )) ] && { rm -f "$tmp/tr.$i"; break; }
+        [ $(( $(now) - T0 )) -ge "$wait_tr" ] && { rm -f "$tmp/tr.$i"; break; }
         sleep 0.05
       done &
     done
     wait
     for i in $(seq 0 $((n - 1))); do
-      [ -s "$tmp/tr.$i" ] || { finish_failed "$(jq -r ".machines[$i].name" "$state") was not translated in ${LIMIT}s"; return; }
-      cat "$tmp/tr.$i" >> "$log"
+      if [ -s "$tmp/tr.$i" ]; then cat "$tmp/tr.$i" >> "$log"; continue; fi
+      mn=$(jq -r ".machines[$i].name" "$state")
+      echo "$mn: the guest service said nothing in ${TRANSLATE_WAIT:-15}s; translating from outside" >> "$log"
+      diagnose "${ids[$i]}" >> "$log" 2>&1
+      vx machine exec "${ids[$i]}" --no-terminal --timeout 30s -- forkpoint-net remap "$old" "$base.0/24" \
+          "$(jq -r ".machines[$i].address" "$state")" >> "$log" 2>&1 || { finish_failed "$mn was not translated"; return; }
+      echo '{"fallback":true}' > "$tmp/tr.$i"; fallback+=("$mn")
     done
   else
     for i in $(seq 0 $((n - 1))); do
@@ -266,7 +276,8 @@ scenario() {
     for i in $(seq 0 $((n - 1))); do [ -s "$tmp/tr.$i" ] || { finish_failed "remap of machine $i failed"; return; }; done
   fi
   Tremap=$(since "$T"); echo "copies running at $Tcopy ms, remapped at $Tremap ms" >> "$log"
-  local translated; translated=$(cat "$tmp"/tr.* 2>/dev/null | jq -sc 'map(.ms // empty)')
+  local translated='[]'   # what each guest service said it took; none without the service
+  compgen -G "$tmp/tr.*" >/dev/null && translated=$(cat "$tmp"/tr.* | jq -sc 'map(.ms // empty)')
   # What a scenario does and how it is measured come from the stack's directory as it is now.
   for i in $(seq 0 $((n - 1))); do
     ( tar -C "$dir" -chzf - act.sh report.mjs | vx machine exec "${ids[$i]}" --no-terminal --timeout 30s --input -- tar -xz -C /stack/app \
@@ -294,25 +305,29 @@ scenario() {
     run_step "$s" >> "$log" 2>&1 || { finish_failed "step failed: $s"; return; }
   done
 
-  # Settled: the report says done, or its progress has not changed for QUIET seconds.
+  # Settled: the report says done, or its progress has not changed for QUIET seconds, as two
+  # reports at least QUIET apart show. The quiet is counted from a report, never from before the
+  # first one: on a loaded host one report can take as long as QUIET, and a copy must not be
+  # called settled on the strength of a single look.
   # first_progress: from the last step to the first change against the first report after it.
   # A copy whose report never answers after the steps has measured nothing: it fails.
-  local T2 changed p lastp="" first="" answered=0 missed=0; T2=$(now); changed=$T2; last=$base_r
+  local T2 changed="" p lastp="" first="" answered=0 missed=0; T2=$(now); last=$base_r
   while :; do
     cur=$(report) || cur=""
     if [ -n "$cur" ] && jq -e . <<<"$cur" >/dev/null 2>&1; then
       last=$cur; answered=$((answered + 1)); p=$(jq -c .progress <<<"$cur")
-      if [ -z "$lastp" ]; then lastp=$p
-      elif [ "$p" != "$lastp" ]; then lastp=$p; changed=$(now); first=${first:-$changed}; fi
+      if [ -z "$lastp" ]; then lastp=$p; changed=$(now)
+      elif [ "$p" != "$lastp" ]; then lastp=$p; changed=$(now); first=${first:-$changed}
+      elif [ $(( $(now) - changed )) -ge $(( QUIET * 1000 )) ]; then break; fi
       jq -e .done <<<"$cur" >/dev/null && { changed=$(now); break; }
     else
       missed=$((missed + 1))
     fi
-    [ $(( $(now) - changed )) -ge $(( QUIET * 1000 )) ] && break
     [ $(( $(now) - T2 )) -ge $(( LIMIT * 1000 )) ] && { echo "did not settle in ${LIMIT}s" >> "$log"; break; }
     sleep 1
   done
   [ "$answered" -gt 0 ] || { finish_failed "report.mjs did not answer after the steps"; return; }
+  changed=${changed:-$T2}
   local ended="{}"   # where the machines are at the end: a move changes it
   for i in $(seq 0 $((n - 1))); do
     ended=$(jq -c --arg k "$(jq -r ".machines[$i].name" "$state")" --arg v "$(vx machine get "${ids[$i]}" --json | jq -r '.on // "?"')" \
@@ -322,7 +337,8 @@ scenario() {
      --argjson copied "$Tcopy" --argjson remapped "$Tremap" --argjson ready "$ready" --argjson translated "$translated" \
      --argjson settled "$(( changed - T2 ))" --argjson total "$(since "$T")" --argjson machines "$n" --argjson placed "$placed" --argjson ended "$ended" \
      --argjson first "$([ -n "$first" ] && echo $(( first - T2 )) || echo null)" --argjson answered "$answered" --argjson missed "$missed" \
-     '{name: $name, steps: $steps, machines: $machines, on: $placed, on_at_end: $ended, copies_running_ms: $copied, translated_in_guest_ms: $translated,
+     --argjson fallback "$(printf '%s\n' "${fallback[@]}" | jq -Rsc 'split("\n") | map(select(length > 0))')" \
+     '{name: $name, steps: $steps, machines: $machines, on: $placed, on_at_end: $ended, copies_running_ms: $copied, translated_in_guest_ms: $translated, translated_from_outside: $fallback,
        remapped_ms: $remapped, copy_ready_ms: $ready, first_progress_ms: $first, settled_ms: $settled, total_ms: $total,
        reports: {answered: $answered, missed: $missed}, before: $before, after: $after,
        new_deficit_usd: (if $after.deficit_usd == null or $before.deficit_usd == null then null
@@ -404,6 +420,15 @@ move_machine() {
   done
   return 1
 }
+# What is in a machine whose translation never came, written to the log before the copy goes.
+diagnose() {
+  echo "--- diagnose $1"
+  vx machine exec "$1" --no-terminal --timeout 10s -- sh -c \
+    'ip -o -4 addr; ip route; nft list tables; ls -la /run/forkpoint-net 2>&1; ps -eo pid,etimes,args | grep -i forkpoint | grep -v grep' || true
+  vx machine get "$1" | sed -n '1,40p' || true
+  vx machine logs "$1" --tail 40 || true
+  echo "--- end"
+}
 on() { local i; for i in "${!ids[@]}"; do [ "$(jq -r ".machines[$i].name" "$state")" = "$1" ] && { echo "${ids[$i]}"; return; }; done; say "no machine $1"; return 1; }
 addr_old() { jq -er --arg n "$1" '.machines[] | select(.name == $n) | .address' "$state"; }
 addr_new() { local a; a=$(addr_old "$1") || return 1; echo "$base.${a##*.}"; }
@@ -414,19 +439,32 @@ finish_failed() {
 }
 # However the scenario's subshell ends: a result there must be, and the copy goes.
 scenario_exit() {
+  # Cleaning up must go to its end whatever fails on the way: no set -e here. (With it, a disk
+  # already gone with its machine ended the trap, and every copy's network was left behind.)
+  set +e
   [ -s "$out/$name.json" ] || finish_failed "stopped (status $1) after: $(tail -1 "$log" 2>/dev/null)"
-  [ "$keep" = 1 ] && [ "${failed:-0}" != 1 ] && return
+  [ "$keep" = 1 ] && [ "${failed:-0}" != 1 ] && return 0
   local i m
   for i in $(seq 0 $(( ${n:-0} - 1 ))); do
     m=$(cat "$tmp/m.$i" 2>/dev/null) && [ -n "$m" ] && remove_machine "$m" &
   done
   wait
-  for i in $(seq 0 $(( ${n:-0} - 1 ))); do
-    [ -s "$tmp/disk.$i" ] && vx disk remove "$(cat "$tmp/disk.$i")" >/dev/null 2>&1   # a disk whose machine never was
+  for i in $(seq 0 $(( ${n:-0} - 1 ))); do   # a disk whose machine never was
+    [ -s "$tmp/disk.$i" ] && vx disk remove "$(cat "$tmp/disk.$i")" >/dev/null 2>&1
   done
-  [ -n "$net" ] && vx network remove "$net" >/dev/null 2>&1
+  [ -n "$net" ] && remove_network "$net" >> "$log" 2>&1
   rm -rf "$tmp"
   return 0
+}
+# A network goes once nothing is on it; a copy's last machine may take a moment to let go.
+remove_network() {
+  local try out
+  for try in 1 2 3 4 5 6 7 8 9 10; do
+    out=$(vx network remove "$1" 2>&1) && return 0
+    grep -q "no such network" <<<"$out" && return 0
+    sleep 1
+  done
+  echo "network $1 was not removed: $out"; return 1
 }
 
 cmd_run() {
