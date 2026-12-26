@@ -76,21 +76,23 @@ jobs:
           set -a; . .virtax-state/env; set +a
           bin/forkpoint template
 
-      - name: Self-test, control first (23 checks must fail)
+      # Without the guest service every check that needs the translation must fail: 15 on one
+      # worker, 23 on two, where the move checks run too.
+      - name: Self-test, control first (its connection checks must fail)
         timeout-minutes: 10
         run: |
           set -a; . .virtax-state/env; set +a
           test/run.sh --control | tee control.txt || true
           fails=$(grep -c '^  FAIL' control.txt || true)
-          echo "control: $fails checks failed"
-          [ "$fails" = 23 ]
+          echo "control: $fails checks failed, 15 must"
+          [ "$fails" = 15 ]
 
       - name: Self-test
         timeout-minutes: 10
         run: |
           set -a; . .virtax-state/env; set +a
           test/run.sh --prepare | tee self-test.txt
-          { echo '### Self-test'; echo '```'; cat self-test.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          { echo '### Control: without the guest service'; echo '```'; cat control.txt; echo '```'; echo '### Self-test'; echo '```'; cat self-test.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Prepare the Aave stack from mainnet
         timeout-minutes: 15
