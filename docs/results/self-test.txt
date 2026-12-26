@@ -20,7 +20,6 @@
   ok    pause-srv          it carries on once srv is resumed
   ok    kill-srv           lines come while srv runs
   ok    kill-srv           nothing comes once srv is killed
-7 copies at once in 18794 ms
   ok    bad-step           an unknown step fails the scenario, and its copy goes
   ok    bad-machine        a step on a machine the stack has not fails it
   ok    act-fails          a step act.sh refuses fails it
@@ -38,9 +37,9 @@
   ok    move-cli           cli is on the other worker
   ok    move-both          both are on the other worker
   ok    move-back          srv moved twice is back where it was
-        move-srv: the connection stood still for at most 96 ms
-        move-cli: the connection stood still for at most 96 ms
-        move-both: the connection stood still for at most 145 ms
-        move-back: the connection stood still for at most 100 ms
+        move-srv: the connection stood still for at most 125 ms
+        move-cli: the connection stood still for at most 101 ms
+        move-both: the connection stood still for at most 139 ms
+        move-back: the connection stood still for at most 184 ms
   ok    cleanup            no copy left: 0 machines, 0 disks, 0 networks
 all passed
