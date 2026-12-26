@@ -24,7 +24,7 @@ concurrency:
 jobs:
   live:
     runs-on: ubuntu-26.04
-    timeout-minutes: 80
+    timeout-minutes: 120
     env:
       VIRTAX_VERSION: ${{ inputs.version || '0.1.21' }}
       CRANE_VERSION: v0.22.1
@@ -36,6 +36,15 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+
+      # A worker keeps 20 GiB of its disk free, and a runner comes with about 11: without room,
+      # the first machine's writes wait for ever. The runner's own toolchains are not needed here.
+      - name: Room on the runner's disk
+        run: |
+          df -h / | tail -1
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/share/swift /usr/local/share/powershell /usr/local/share/chromium
+          sudo docker image prune -af >/dev/null 2>&1 || true
+          df -h / | tail -1
 
       - name: virtax on this runner
         timeout-minutes: 15
@@ -89,11 +98,13 @@ jobs:
           set -a; . .virtax-state/env; set +a
           bin/forkpoint prepare aave RPC=$RPC N=300
 
-      - name: 15 crash scenarios, each in its own copy, 3 at a time
-        timeout-minutes: 20
+      - name: 15 crash scenarios, each in its own copy
+        timeout-minutes: 40
         run: |
           set -a; . .virtax-state/env; set +a
-          bin/forkpoint run aave scenarios/aave.txt -j 3 | tee aave.txt
+          # A copy is 2 processors and 4 GiB: as many at a time as the runner holds.
+          j=$(( $(nproc) >= 4 ? 3 : 1 ))
+          bin/forkpoint run aave scenarios/aave.txt -j $j | tee aave.txt
           { echo '### 15 crash scenarios'; echo '```'; cat aave.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Nothing left behind
