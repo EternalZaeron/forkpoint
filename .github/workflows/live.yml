@@ -29,6 +29,9 @@ jobs:
       VIRTAX_VERSION: ${{ inputs.version || '0.1.21' }}
       CRANE_VERSION: v0.22.1
       RPC: https://ethereum-rpc.publicnode.com
+      # The runner has 4 processors, and virtax keeps some for the host: no machine asks for more than 2.
+      MAX_CPUS: 2
+      ROOM: 300
     steps:
       - uses: actions/checkout@v4
         with:
@@ -36,7 +39,10 @@ jobs:
 
       - name: virtax on this runner
         timeout-minutes: 15
-        run: spike/install-virtax.sh
+        run: |
+          spike/install-virtax.sh
+          set -a; . .virtax-state/env; set +a
+          ~/.local/bin/vx node get worker-0 || true
 
       - name: Tools for the guest service
         run: |

@@ -86,12 +86,15 @@ create() {
   done
 }
 
+# MAX_CPUS caps the processors of every machine forkpoint makes: a small host, such as a
+# 4-processor CI runner, has fewer for machines than a stack asks for.
+cpus_at_most() { local n=$1; [ -n "${MAX_CPUS:-}" ] && [ "$n" -gt "$MAX_CPUS" ] && n=$MAX_CPUS; echo "$n"; }
 cmd_template() {
   local T d m net; T=$(now)
   read -r net _ < <(new_network forkpoint-template)
   d=$(vx disk from-image "$IMAGE" --name tools --json | jq -r .id); vx disk wait "$d" >/dev/null
   say "image to disk: $(since $T) ms"
-  m=$(create "$d" --name tools --cpus 4 --memory 4G --net eth0="$net" -- sleep infinity)
+  m=$(create "$d" --name tools --cpus "$(cpus_at_most 4)" --memory 4G --net eth0="$net" -- sleep infinity)
   vx machine wait "$m" running >/dev/null
   vx machine exec "$m" --no-terminal --input -- bash -s < "$ROOT/stacks/tools/install.sh"
   vx machine stop "$m" --wait >/dev/null; vx machine remove "$m" >/dev/null   # the disk stays
@@ -127,7 +130,7 @@ cmd_prepare() {
   read -r net base < <(new_network "$name")
   i=0
   for spec in $MACHINES; do
-    IFS=: read -r mn cpus mem <<<"$spec"
+    IFS=: read -r mn cpus mem <<<"$spec"; cpus=$(cpus_at_most "$cpus")
     d=$(vx disk copy "$tools" --name "$name-$mn-boot" --json | jq -er .id); disks+=("$d")
     m=$(create "$d" --name "$name-$mn" \
               --cpus "$cpus" --memory "$mem" --net eth0="$net:$base.$((10 + i))" --known-as eth0="$mn" \
