@@ -337,7 +337,7 @@ artifact.
   for ever. The fix for virtax #1935 caps the layers a machine's *own* points hold back, not the
   point it came from; removing that point lets the capture through within seconds. Reproduced 4
   times on both workers with [docs/virtax/chain-64.sh](docs/virtax/chain-64.sh) (plain alpine,
-  about 2 minutes) and reported to the virtax team.
+  about 2 minutes) and reported as [virtax #2398](https://github.com/boxd-sh/virtax/issues/2398).
 
 ## How it works
 
