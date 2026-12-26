@@ -329,6 +329,15 @@ artifact.
   their memory when the machine wrote between the capture being asked and the machine being held
   (virtax #1987). forkpoint pauses every machine and waits until each one is paused before it asks
   for any capture, so nothing writes in that window.
+- **A copy of a copy stops at 62.** Forking the copy that found something, then forking its copy,
+  is the natural way to narrow a failure down. On virtax 0.1.21 and 0.1.22 such a chain stops at
+  generation 63: the point a copy was started from keeps every layer of every generation before
+  it, a machine's memory may have 64, and the 63rd copy's capture never goes through. The worker
+  retries it every 5 s, and the machine's move to another worker and its hibernation wait for it
+  for ever. The fix for virtax #1935 caps the layers a machine's *own* points hold back, not the
+  point it came from; removing that point lets the capture through within seconds. Reproduced 4
+  times on both workers with [docs/virtax/chain-64.sh](docs/virtax/chain-64.sh) (plain alpine,
+  about 2 minutes) and reported to the virtax team.
 
 ## How it works
 
