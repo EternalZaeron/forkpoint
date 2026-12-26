@@ -283,10 +283,21 @@ all passed
 
 A test that cannot fail proves nothing. `test/run.sh --control` prepares the pair without the
 guest service and runs its copies with the addresses virtax gives them. There, 23 checks fail as
-they should: no lines arrive on the old connection, before or after a move, and `srv` cannot be
+they should on two workers (15 on one, where the move checks do not run): no lines arrive on the old connection, before or after a move, and `srv` cannot be
 reached. The checks that still pass do not depend on the translation: no way out, the errors,
 placement, cleanup, and the three "nothing comes" checks, which pass trivially when nothing
 comes at all.
+
+## On a free GitHub runner
+
+[live.yml](.github/workflows/live.yml) runs all of it on real virtax on one of GitHub's own
+runners, after every change to the code: a new one-server cluster of virtax 0.1.21, the guest
+service built and installed, the control (15 checks fail, as they must on one worker, where the
+move checks do not run), the self-test (all pass), the Aave stack prepared from mainnet, and the
+15 crash scenarios, each in its own copy with no way out. On a runner of this private repository
+(2 processors, 7.7 GiB) it took 15 minutes; a copy was ready in 2.2 to 4.5 s, and the copies had
+0 mainnet misses. The run's summary page shows every table, and its results are kept as an
+artifact.
 
 ## What the runs found in the setup
 
