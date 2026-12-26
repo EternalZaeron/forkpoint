@@ -3,7 +3,7 @@
 # disposable runner or VM. Follows docs.virtax.dev/setup/install/one-server.
 set -euo pipefail
 releases=https://storage.googleapis.com/virtax-releases
-# A release such as 0.1.21, or latest.
+# A release such as 0.1.22, or latest.
 version=${VIRTAX_VERSION:-latest}
 if [ "$version" = latest ]; then from=$releases/latest; else from=$releases/releases/$version; fi
 
