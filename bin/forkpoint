@@ -74,10 +74,12 @@ create() {
   local answer id once=0 T; T=$(now)
   [ "${1:-}" = --once ] && { once=1; shift; }
   while :; do
-    answer=$(vx machine create --json "$@" 2>&1) || true
+    # vx's exit codes: 5 is no room, 7 is a cluster that cannot answer now (a leader election).
+    local rc=0; answer=$(vx machine create --json "$@" 2>&1) || rc=$?
     id=$(jq -r '.id // empty' <<<"$answer" 2>/dev/null) || true
     [ -n "$id" ] && { echo "$id"; return; }
-    grep -q exhausted <<<"$answer" || { say "$answer"; return 1; }
+    if [ "$rc" = 7 ] && [ $(( $(now) - T )) -lt $(( ROOM * 1000 )) ]; then sleep 1; continue; fi
+    [ "$rc" = 5 ] || grep -q exhausted <<<"$answer" || { say "$answer"; return 1; }
     [ "$once" = 1 ] && return 75
     [ $(( $(now) - T )) -ge $(( ROOM * 1000 )) ] && { say "no room on the cluster in ${ROOM}s"; return 1; }
     sleep 2
@@ -416,14 +418,15 @@ run_step() {
   esac
 }
 # A move virtax calls off leaves the machine running where it was (seen with several moves at
-# once: "its disks were not let go ... in time"). Up to three tries; each one is in the log.
+# once: "its disks were not let go ... in time"), and a machine still arriving from a move refuses
+# the next one until its new worker says it runs it. Up to three tries; each one is in the log.
 move_machine() {
   local try out
   for try in 1 2 3; do
     out=$(vx machine move "$1" ${2:+--to "$2"} --wait 2>&1) && { echo "$out"; vx machine wait "$1" running >/dev/null; return; }
     echo "$out"
-    grep -q "called off" <<<"$out" || return 1
-    echo "move called off (try $try of 3)"
+    grep -qE "called off|cannot do this in the phase" <<<"$out" || return 1
+    echo "move not done (try $try of 3)"
     vx machine wait "$1" running >/dev/null || return 1
     sleep 1
   done
