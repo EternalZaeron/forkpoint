@@ -1,5 +1,5 @@
 # The part of cluster.toml that makes the two-worker cluster forkpoint was run on (the rest is
-# the installer's example: release 0.1.18, ranges, the forkpoint-net guest service). worker-0's
+# the installer's example: release 0.1.21, ranges, the forkpoint-net guest service). worker-0's
 # host comes from the file's own ssh line; each worker's host_id is its own uuidgen.
 # The NVMe-oF target is fp-nvmet.service on worker-0's host: one sparse file, one namespace.
 

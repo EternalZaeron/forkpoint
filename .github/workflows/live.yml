@@ -1,0 +1,115 @@
+# forkpoint on real virtax, on one of GitHub's free runners (4 vCPU, 16 GB, nested KVM): a fresh
+# one-server cluster, the guest service built and installed, the self-test and its control, then
+# the Aave stack prepared from mainnet and its crash scenarios played in copies. Every result is
+# uploaded; the cluster's keys (.virtax-state/) are not.
+name: live
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: virtax release
+        default: 0.1.21
+  push:
+    branches: [main]
+    paths: [bin/**, guest/**, stacks/**, scenarios/**, test/**, spike/install-virtax.sh, .github/workflows/live.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: live-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  live:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 80
+    env:
+      VIRTAX_VERSION: ${{ inputs.version || '0.1.21' }}
+      CRANE_VERSION: v0.22.1
+      RPC: https://ethereum-rpc.publicnode.com
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: virtax on this runner
+        timeout-minutes: 15
+        run: spike/install-virtax.sh
+
+      - name: Tools for the guest service
+        run: |
+          sudo apt-get install -y -q musl-tools >/dev/null
+          rustup target add x86_64-unknown-linux-musl
+          curl -fsSL -o crane.tgz "https://github.com/google/go-containerregistry/releases/download/$CRANE_VERSION/go-containerregistry_Linux_x86_64.tar.gz"
+          curl -fsSL -o crane.sums "https://github.com/google/go-containerregistry/releases/download/$CRANE_VERSION/checksums.txt"
+          grep ' go-containerregistry_Linux_x86_64.tar.gz$' crane.sums | sed 's/go-containerregistry_Linux_x86_64.tar.gz/crane.tgz/' | sha256sum -c
+          mkdir -p ~/.local/bin && tar -xzf crane.tgz -C ~/.local/bin crane
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: The forkpoint-net guest service, in the cluster
+        timeout-minutes: 15
+        run: |
+          nohup crane registry serve --address 127.0.0.1:5000 > registry.log 2>&1 &
+          sleep 2
+          CLUSTER=$PWD/cluster.toml guest/service/publish.sh
+
+      - name: The template disk
+        timeout-minutes: 15
+        run: |
+          set -a; . .virtax-state/env; set +a
+          bin/forkpoint template
+
+      - name: Self-test, control first (23 checks must fail)
+        timeout-minutes: 10
+        run: |
+          set -a; . .virtax-state/env; set +a
+          test/run.sh --control | tee control.txt || true
+          fails=$(grep -c '^  FAIL' control.txt || true)
+          echo "control: $fails checks failed"
+          [ "$fails" = 23 ]
+
+      - name: Self-test
+        timeout-minutes: 10
+        run: |
+          set -a; . .virtax-state/env; set +a
+          test/run.sh --prepare | tee self-test.txt
+          { echo '### Self-test'; echo '```'; cat self-test.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Prepare the Aave stack from mainnet
+        timeout-minutes: 15
+        run: |
+          set -a; . .virtax-state/env; set +a
+          bin/forkpoint prepare aave RPC=$RPC N=300
+
+      - name: 15 crash scenarios, each in its own copy, 3 at a time
+        timeout-minutes: 20
+        run: |
+          set -a; . .virtax-state/env; set +a
+          bin/forkpoint run aave scenarios/aave.txt -j 3 | tee aave.txt
+          { echo '### 15 crash scenarios'; echo '```'; cat aave.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Nothing left behind
+        if: always()
+        run: |
+          set -a; . .virtax-state/env; set +a || exit 0
+          bin/forkpoint clean --all || true
+          vx machine list; vx disk list | tail -n +2 | wc -l
+
+      - name: Logs of virtax
+        if: failure()
+        run: |
+          sudo journalctl --no-pager -n 300 -u 'virtax-*' || true
+          sudo dmesg | tail -n 40 || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results
+          path: |
+            results/
+            control.txt
+            self-test.txt
+            aave.txt
+          if-no-files-found: ignore

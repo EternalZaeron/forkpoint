@@ -1,8 +1,6 @@
 name: spike
 on:
   workflow_dispatch:
-  push:
-    paths: [spike/**, .github/workflows/spike.yml]
 permissions:
   contents: read
 jobs:

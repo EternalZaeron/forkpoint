@@ -3,6 +3,9 @@
 # disposable runner or VM. Follows docs.virtax.dev/setup/install/one-server.
 set -euo pipefail
 releases=https://storage.googleapis.com/virtax-releases
+# A release such as 0.1.21, or latest.
+version=${VIRTAX_VERSION:-latest}
+if [ "$version" = latest ]; then from=$releases/latest; else from=$releases/releases/$version; fi
 
 uname -r; nproc; free -h | head -2; ls -l /dev/kvm
 
@@ -21,15 +24,16 @@ sudo sysctl -qw net.ipv4.conf.all.rp_filter=2
 sudo iptables -I FORWARD -s 10.64.0.0/10 -j ACCEPT
 sudo iptables -I FORWARD -d 10.64.0.0/10 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
 
-curl -fsSLO "$releases/latest/virtax-install-linux-x86_64"
-curl -fsSLO "$releases/latest/SHA256SUMS"
-grep ' virtax-install-linux-x86_64$' SHA256SUMS | sha256sum -c
+curl -fsSLO "$from/virtax-install-linux-x86_64"
+curl -fsSLO "$from/vx-linux-x86_64.tar.gz"
+curl -fsSLO "$from/SHA256SUMS"
+grep -E ' (virtax-install-linux-x86_64|vx-linux-x86_64\.tar\.gz)$' SHA256SUMS | sha256sum -c
 chmod +x virtax-install-linux-x86_64
 ./virtax-install-linux-x86_64 init --example single-node
 sed -i -e "s/ubuntu@192\.0\.2\.10/$USER@$addr/" -e "s/192\.0\.2\.10/$addr/g" -e "s/^outside = .*/outside = \"$card\"/" cluster.toml
 ./virtax-install-linux-x86_64 up cluster.toml
 
-curl -fsSL "$releases/install-vx.sh" | sh
+mkdir -p ~/.local/bin && tar -xzf vx-linux-x86_64.tar.gz -C ~/.local/bin vx
 key=$(cat .virtax-state/api-key)
 [ -n "${GITHUB_ACTIONS:-}" ] && echo "::add-mask::$key"
 { echo "VIRTAX_API=$addr"; echo "VIRTAX_API_KEY=$key"; } > .virtax-state/env
