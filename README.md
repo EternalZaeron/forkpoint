@@ -247,7 +247,7 @@ in time after step 6 ('price WETH -15'), too late after step 7 ('wait 4')
 
 A bot back within 4 s of ETH reaching -15% still liquidates every position before it goes
 underwater. Four seconds later it leaves $7.5k of bad debt, and at the end of the slide $110k. The
-whole search took 145 s ([raw results](docs/results/bisect-aave.json)).
+whole search took 145 s, on virtax 0.1.22 and two workers ([raw results](docs/results/bisect-aave.json)).
 
 How it works:
 - One copy runs the steps and keeps a checkpoint of itself after each one: every machine held
