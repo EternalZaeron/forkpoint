@@ -6,6 +6,8 @@
 #   forkpoint template                       the disk every machine starts from (once)
 #   forkpoint prepare STACK [K=V ...]        bring the stack up and capture it
 #   forkpoint run STACK FILE [-j N] [--keep] run the scenarios in FILE, each in its own copy
+#   forkpoint bisect STACK STEPS --fix STEPS --fail JQ [--every S] [-j N]
+#                                            the step after which FIX no longer saves the stack
 #   forkpoint list                           captured stacks, and copies still running
 #   forkpoint clean [--all]                  remove the copies left behind; --all, everything unused
 #
@@ -310,13 +312,21 @@ scenario() {
     [ $(( $(now) - T0 )) -ge $(( LIMIT * 1000 )) ] && { finish_failed "report.mjs gave nothing in ${LIMIT}s: $(tail -1 "$log")"; return; }
     sleep 0.1
   done
+  # bisect: a copy that keeps checkpoints says where it began; a copy started from a checkpoint
+  # is measured against that beginning, not against the checkpoint.
+  [ -n "${FP_CHECKPOINTS:-}" ] && echo "$base_r" > "$FP_CHECKPOINTS/before.json"
+  [ -n "${FP_BEFORE:-}" ] && base_r=$(cat "$FP_BEFORE")
 
-  local s parts
+  local s parts k=0
   IFS=';' read -ra parts <<<"$steps"
   for s in "${parts[@]}"; do
     s=$(xargs <<<"$s"); [ -z "$s" ] && continue
     echo "> $s" >> "$log"
     run_step "$s" >> "$log" 2>&1 || { finish_failed "step failed: $s"; return; }
+    if [ -n "${FP_CHECKPOINTS:-}" ]; then
+      k=$((k + 1))
+      checkpoint "$k" "$s" >> "$log" 2>&1 || { finish_failed "checkpoint $k failed: $(tail -1 "$log")"; return; }
+    fi
   done
 
   # Settled: the report says done, or its progress has not changed for QUIET seconds, as two
@@ -393,6 +403,38 @@ take_machines() {
     ids=(); rm -f "$tmp"/m.* "$tmp"/rc.*
     sleep "$(( 2 + RANDOM % 4 ))"
   done
+}
+# checkpoint K STEP: the whole copy at one instant, after its K-th step, as a captured stack a
+# copy can start from: FP_CHECKPOINTS/K.json, in the form of a prepare's. The same instant as a
+# prepare's: every machine held (forkpoint-net hold), then paused, before any is captured. Then the
+# copy runs on, its traffic let through again. The checkpoint keeps the stack's own addresses and
+# range: those are what its programs use, whatever network a copy is on, and what a copy of it
+# translates from. The guest service in a copy of a copy translates from them again.
+checkpoint() {
+  local k=$1 step=$2 i T Tp r machines="[]" p
+  r=$(report) || r=""; jq -e . <<<"$r" >/dev/null 2>&1 || r=null
+  T=$(now)
+  for i in $(seq 0 $((n - 1))); do
+    # The copy's own translation said is taken away first: a copy of this one waits for its own.
+    vx machine exec "${ids[$i]}" --no-terminal --timeout 15s -- sh -c \
+      "rm -f /run/forkpoint-net$([ "${FORKPOINT_NO_REMAP:-0}" = 1 ] || echo '; forkpoint-net hold')" &
+  done; wait
+  for i in $(seq 0 $((n - 1))); do (vx machine pause "${ids[$i]}" >/dev/null && vx machine wait "${ids[$i]}" paused >/dev/null) & done; wait
+  Tp=$(since "$T")
+  for i in $(seq 0 $((n - 1))); do (vx machine capture "${ids[$i]}" --name "fp-$name-$k" --json | jq -r .id > "$tmp/cp.$i") & done; wait
+  for i in $(seq 0 $((n - 1))); do
+    p=$(cat "$tmp/cp.$i"); [ -n "$p" ] || { echo "capture of ${ids[$i]} failed"; return 1; }
+    timeout "${LIMIT}" vx point wait "$p" >/dev/null || { echo "point $p not ready in ${LIMIT}s: $(vx machine get "${ids[$i]}" | grep -i waiting)"; return 1; }
+    machines=$(jq -c --argjson m0 "$(jq -c ".machines[$i]" "$state")" --arg p "$p" --arg d "$(disk_of "$p")" \
+      '. + [$m0 + {point: $p, disk: $d, machine: null}]' <<<"$machines")
+  done
+  for i in $(seq 0 $((n - 1))); do
+    ( vx machine resume "${ids[$i]}" >/dev/null && vx machine wait "${ids[$i]}" running >/dev/null &&
+      vx machine exec "${ids[$i]}" --no-terminal --timeout 15s -- sh -c 'nft delete table ip forkpoint_hold 2>/dev/null || true' ) &
+  done; wait
+  jq --argjson m "$machines" --argjson k "$k" --arg step "$step" --argjson r "$r" --argjson p "$Tp" --argjson c "$(since "$T")" \
+     '. + {machines: $m, checkpoint: $k, after_step: $step, report: $r, paused_ms: $p, captured_ms: $c}' "$state" > "$FP_CHECKPOINTS/$k.json"
+  echo "checkpoint $k after '$step': paused in $Tp ms, captured in $(since "$T") ms"
 }
 remove_machine_keep_disks() {
   vx machine stop "$1" --force --wait >/dev/null 2>&1 || true
@@ -512,6 +554,118 @@ cmd_run() {
   say "results: $run"
 }
 
+# bisect STACK STEPS --fix FIX --fail JQ [--every S] [-j N]
+# STEPS go wrong, as JQ on a scenario's result says (true is wrong). FIX is what would put it
+# right. When is it too late? One copy runs STEPS and keeps a checkpoint of itself after every
+# step. A probe is a copy started from checkpoint K that does FIX, then the steps after K, and is
+# judged by JQ against where STEPS began. The first step is what goes wrong (stop bot): FIX before
+# it would be undone by it, so probes start after it. Probe 1 (FIX right after the first step) must
+# come out right and probe N (FIX after the last step) wrong; between them, rounds of up to J probes
+# at once, evenly spread, narrow it to the step after which FIX no longer helps. --every S splits each wait into waits of S
+# seconds, so that a long wait is looked into too. A probe that comes out right after one that
+# came out wrong is said: the answer then is the first step after which it went wrong.
+cmd_bisect() {
+  local dir name steps fix="" fail="" every=0 jobs=3 st T s parts=() n lo hi
+  dir=$(stack_dir "${1:?stack}"); name=$(basename "$dir"); steps=${2:?steps}; shift 2
+  load_stack "$dir"
+  while [ $# -gt 0 ]; do case $1 in
+    --fix) fix=$2; shift 2 ;; --fail) fail=$2; shift 2 ;; --every) every=$2; shift 2 ;; -j) jobs=$2; shift 2 ;;
+    *) die "unknown option $1" ;; esac; done
+  [ -n "$fix" ] && [ -n "$fail" ] || die "bisect needs --fix STEPS and --fail JQ"
+  st=$STATE/$name.json; [ -s "$st" ] || die "run 'forkpoint prepare $name' first"
+  local raw; IFS=';' read -ra raw <<<"$steps"
+  for s in "${raw[@]}"; do
+    s=$(xargs <<<"$s"); [ -z "$s" ] && continue
+    if [ "$every" != 0 ] && [[ $s =~ ^wait\ ([0-9]+)$ ]] && [ "${BASH_REMATCH[1]}" -gt "$every" ]; then
+      local left=${BASH_REMATCH[1]}
+      while [ "$left" -gt 0 ]; do parts+=("wait $(( left < every ? left : every ))"); left=$(( left - every )); done
+    else parts+=("$s"); fi
+  done
+  n=${#parts[@]}; [ "$n" -gt 0 ] || die "no steps"
+  run=$ROOT/results/$name-bisect-$(date +%Y%m%d-%H%M%S); mkdir -p "$run/record" "$run/probes" "$run/checkpoints"
+  cp "$st" "$run/stack.json"; cp "$st" "$run/checkpoints/0.json"
+  # However it ends, the checkpoints go: their points hold memory and disk on the cluster.
+  # shellcheck disable=SC2329
+  bisect_exit() {
+    set +e; local f p
+    for f in "${run:?}"/checkpoints/[1-9]*.json; do
+      [ -e "$f" ] || continue
+      for p in $(jq -r '.machines[].point' "$f"); do vx point remove "$p" >/dev/null 2>&1 & done
+    done; wait
+  }
+  trap 'bisect_exit' EXIT
+  trap 'say "stopping: removing the copies"; kill -TERM $(jobs -p) 2>/dev/null; wait; exit 130' INT TERM
+  T=$(now)
+  local all; all=$(printf '%s; ' "${parts[@]}"); all=${all%; }
+  say "recording: $n steps in one copy of $name, a checkpoint after each"
+  ( FP_CHECKPOINTS=$run/checkpoints scenario record "$all" "$run/record" "$dir" 0 "$run/stack.json" 0 )
+  jq -e '.error | not' "$run/record/record.json" >/dev/null || die "the recording failed: $(jq -r .error "$run/record/record.json")"
+  verdict() { jq -e "($fail) == true" "$1" >/dev/null 2>&1; }
+  if ! verdict "$run/record/record.json"; then
+    say "the steps alone do not go wrong ($fail is not true): nothing to look for"; return 1
+  fi
+  # probe K [index]: a copy of checkpoint K does FIX, then the steps after K.
+  probe() {
+    local k=$1 rest="" i
+    for (( i = k; i < n; i++ )); do rest+="; ${parts[$i]}"; done
+    ( FP_BEFORE=$run/checkpoints/before.json scenario "probe-$k" "$fix$rest" "$run/probes" "$dir" 0 "$run/checkpoints/$k.json" "$k" )
+  }
+  local verdicts=() bad_after_good=""
+  judge() {   # judge K: right or wrong, kept in verdicts[K]
+    local f=$run/probes/probe-$1.json
+    jq -e '.error | not' "$f" >/dev/null 2>&1 || die "probe $1 failed: $(jq -r .error "$f" 2>/dev/null)"
+    if verdict "$f"; then verdicts[$1]=wrong; else verdicts[$1]=right; fi
+  }
+  [ "$n" -ge 2 ] || die "bisect needs the step that goes wrong and at least one after it"
+  say "probing: the fix right after the first step, and after the last"
+  probe 1 & probe "$n" & wait
+  judge 1; judge "$n"
+  [ "${verdicts[$n]}" = wrong ] || { say "the fix still puts it right after the last step: it is never too late"; bisect_table; return 0; }
+  [ "${verdicts[1]}" = right ] || { say "too late from the first step on: after '${parts[0]}' the fix no longer helps"; bisect_table; return 0; }
+  lo=1; hi=$n
+  local round=0 ks k i
+  while [ $(( hi - lo )) -gt 1 ]; do
+    round=$((round + 1)); ks=()
+    local gap=$(( hi - lo - 1 )) m=$(( jobs < hi - lo - 1 ? jobs : hi - lo - 1 ))
+    for (( i = 1; i <= m; i++ )); do ks+=($(( lo + (i * (gap + 1) + m / 2) / (m + 1) ))); done
+    ks=($(printf '%s\n' "${ks[@]}" | sort -nu))
+    say "round $round: checkpoints ${ks[*]}, between $lo (right) and $hi (wrong)"
+    for k in "${ks[@]}"; do probe "$k" & done; wait
+    for k in "${ks[@]}"; do judge "$k"; done
+    local nlo=$lo nhi=$hi
+    for k in "${ks[@]}"; do [ "${verdicts[$k]}" = wrong ] && { nhi=$k; break; }; done
+    for k in "${ks[@]}"; do [ "$k" -lt "$nhi" ] && [ "${verdicts[$k]}" = right ] && nlo=$k; done
+    for k in "${ks[@]}"; do [ "$k" -gt "$nhi" ] && [ "${verdicts[$k]}" = right ] && bad_after_good+=" $k"; done
+    lo=$nlo; hi=$nhi
+  done
+  jq -n --arg stack "$name" --arg fix "$fix" --arg fail "$fail" --argjson n "$n" --argjson lo "$lo" --argjson hi "$hi" \
+     --argjson wall "$(since "$T")" --argjson rounds "$round" --arg odd "${bad_after_good# }" \
+     --argjson steps "$(printf '%s\n' "${parts[@]}" | jq -Rsc 'split("\n") | map(select(length > 0))')" \
+     --slurpfile record "$run/record/record.json" \
+     '{stack: $stack, steps: $steps, fix: $fix, fail: $fail, rounds: $rounds, wall_ms: $wall, record: $record[0],
+       last_in_time: $lo, too_late_after: $hi, too_late_step: $steps[$hi - 1],
+       right_again_after_wrong: ($odd | split(" ") | map(select(length > 0) | tonumber))}' > "$run/bisect.json"
+  for f in "$run"/probes/probe-*.json; do jq -c . "$f"; done | jq -s . > "$run/probes.json"
+  bisect_table
+  say ""
+  say "in time after step $lo ('${parts[$((lo - 1))]}'), too late after step $hi ('${parts[$((hi - 1))]}')"
+  [ -n "$bad_after_good" ] && say "not one-way: the fix put it right again from checkpoint(s)${bad_after_good} after one where it did not"
+  say "$((${#verdicts[@]})) probes in $round round(s), $(since "$T") ms; results: $run"
+}
+bisect_table() {   # every probe so far, by checkpoint: the step it came after, the verdict, the stack's columns
+  local cols=$TABLE heads='' exprs='' h e k f
+  while IFS='|' read -r h e; do
+    [ -n "$h" ] || continue
+    heads+=$'\t'"$h"; exprs+=", (($e) | if . == null then \"-\" else tostring end)"
+  done <<<"$cols"
+  { printf 'checkpoint\tafter step\tverdict\tready%s\n' "$heads"
+    for k in $(printf '%s\n' "${!verdicts[@]}" | sort -n); do
+      f=$run/probes/probe-$k.json
+      jq -r --arg k "$k" --arg v "${verdicts[$k]}" --arg st "${parts[$((k - 1))]}" \
+        "[\$k, \$st, \$v, \"\(.copy_ready_ms) ms\"$exprs] | @tsv" "$f"
+    done; } | column -t -s $'\t'
+}
+
 table() {   # the columns after the first four are the stack's: TABLE in its stack.conf
   local cols=${TABLE:-$(jq -r '.table // empty' "$1")} heads='' exprs='' h e
   while IFS='|' read -r h e; do
@@ -541,6 +695,7 @@ cmd_clean() {
   ids=$(vx machine list --json | jq -r '.machines[] | select(.name | startswith("fp-")) | .id')
   for m in $ids; do remove_machine "$m" & done; wait
   for n in $(vx network list --json | jq -r '.networks[] | select(.name | startswith("fp-")) | .id'); do vx network remove "$n" >/dev/null 2>&1 || true; done
+  for p in $(vx point list --json | jq -r '.points[] | select(.name | startswith("fp-")) | .id'); do vx point remove "$p" >/dev/null 2>&1 & done; wait
   say "removed $(wc -w <<<"$ids") copies"
   [ "${1:-}" = --all ] || return 0
   mine=$(cd "$ROOT/stacks" && ls -d -- */ | tr -d / | jq -Rsc 'split("\n") | map(select(length > 0))')
@@ -567,7 +722,7 @@ cmd_clean() {
 }
 
 case ${1:-} in
-  template|prepare|run|list|clean) c=$1; shift; "cmd_$c" "$@" ;;
+  template|prepare|run|bisect|list|clean) c=$1; shift; "cmd_$c" "$@" ;;
   table) table "${2:?summary.json}" ;;
-  *) sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+  *) sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac

@@ -17,6 +17,10 @@ point (memory and disks). After that, every scenario runs in its own copy of the
 - with the TCP connections between its machines intact, kept by a guest service that runs inside
   every machine.
 
+And when a scenario goes wrong, forkpoint can find the moment it became too late to fix: it keeps a
+checkpoint of the running copy after every step and starts copies of the copy from them
+([bisect](#when-is-it-too-late-bisect)).
+
 Every number below was measured with the final code, on virtax 0.1.21, on a cluster of two
 workers: two GCP `n2-standard-8` (8 vCPU, 32 GB each, with nested virtualization), a small control
 node, and one NVMe-oF storage pool that both workers reach ([deploy/cluster](deploy/cluster)). *One worker* means every copy ran on
@@ -212,6 +216,57 @@ up to 13 jobs twice as they woke, pauses of 2 and 3 s paid 1 and 2 jobs twice, a
 whose worker died paid 1, because the workers stalled on their own long enough to overrun a 5 s
 lease. Idempotency keys still stopped every one ([raw results](docs/results/w1-jobs-17.json)).
 
+## When is it too late? (bisect)
+
+A scenario that goes wrong raises the next question: up to when would the fix have helped?
+`forkpoint bisect` answers it. The bot dies, and ETH slides 5% every 4 s down to 30%. When does
+restarting the bot stop being enough to keep every position whole?
+
+```bash
+bin/forkpoint bisect aave \
+  "stop bot; price WETH -5; wait 4; price WETH -10; wait 4; price WETH -15; wait 4; price WETH -20; wait 4; price WETH -25; wait 4; price WETH -30" \
+  --fix "start bot" --fail "(.new_deficit_usd + .after.underwater_usd) > 0" -j 4
+```
+
+```
+round 1: checkpoints 3 5 8 10, between 1 (right) and 12 (wrong)
+round 2: checkpoints 6 7, between 5 (right) and 8 (wrong)
+checkpoint  after step      verdict  ready    liquidations  repaid $  bot profit $  left  underwater $  new deficit $
+1           stop bot        right    1691 ms  307           1600210   -107416       0     0             0
+3           wait 4          right    2538 ms  307           1600210   -107416       0     0             0
+5           wait 4          right    2201 ms  249           1615466   -113599       0     0             0
+6           price WETH -15  right    2327 ms  249           1615466   -113599       0     0             0
+7           wait 4          wrong    2248 ms  206           1643798   -89588        0     0             7535
+8           price WETH -20  wrong    2616 ms  206           1643798   -89588        0     0             7535
+10          price WETH -25  wrong    2559 ms  170           1672381   -32608        0     0             43295
+12          price WETH -30  wrong    2917 ms  159           1711937   68051         0     0             109749
+
+in time after step 6 ('price WETH -15'), too late after step 7 ('wait 4')
+8 probes in 2 round(s), 145404 ms
+```
+
+A bot back within 4 s of ETH reaching -15% still liquidates every position before it goes
+underwater. Four seconds later it leaves $7.5k of bad debt, and at the end of the slide $110k. The
+whole search took 145 s ([raw results](docs/results/bisect-aave.json)).
+
+How it works:
+- One copy runs the steps and keeps a checkpoint of itself after each one: every machine held
+  and paused, as at the first capture, then captured, then resumed with its traffic let through
+  again. A checkpoint paused the copy for 62 to 93 ms and took 1.0 to 1.4 s in all. It is written
+  in the form of a prepared stack, so a copy starts from it as from any other.
+- A probe is a copy of a checkpoint (a copy of a copy) that does the fix, then the steps after it,
+  and is judged by `--fail` (jq on the result) against where the steps began. Probes were ready in
+  1.7 to 2.9 s.
+- The first step is what goes wrong, so probing starts after it: the fix right after the first step
+  must come out right, and after the last wrong. Each round then probes up to `-j` checkpoints at
+  once, evenly spread between the last right and the first wrong one, until they are next to each
+  other. A probe that comes out right after one that came out wrong is reported: the answer is not
+  one-way then. `--every S` splits each wait into waits of S seconds, to look inside a long one.
+- Without copies, each probe would bring the stack up again (158 s) and replay the steps before it.
+
+The self-test runs a bisect whose answer is known from the steps (below), and checks that every
+probe keeps the connection that was open when the stack was first captured.
+
 ## Same answer every time
 
 Ten copies of the four-machine stack played the same −30% crash at once, on one worker and then
@@ -255,7 +310,7 @@ or that meets a machine still arriving from its last move, up to three times.
 
 [test/run.sh](test/run.sh) checks forkpoint with forkpoint. Its stack ([stacks/pair](stacks/pair))
 is two machines: `srv` sends `cli` a line every 50 ms over one TCP connection. Every test is a
-scenario ([test/pair.txt](test/pair.txt)), and the final run on two workers passed all 40 checks
+scenario ([test/pair.txt](test/pair.txt)), and the final run on two workers (virtax 0.1.22) passed all 44 checks
 ([output](docs/results/self-test.txt)):
 
 ```
@@ -277,6 +332,10 @@ scenario ([test/pair.txt](test/pair.txt)), and the final run on two workers pass
   ok    fallback           a copy the guest service did not answer for is translated from outside, and keeps its connection
   ok    move-srv … move-back  lines keep coming on the old connection after the move; srv has had one connection
   ok    move-srv … move-back  each machine is on the worker it was moved to
+  ok    bisect             finds the step after which the fix is too late (step 5, mark s3)
+  ok    bisect             each probe, a copy of a copy, keeps the connection made before the first capture
+  ok    bisect             lines keep coming in each probe after its fix
+  ok    bisect             no checkpoint is left: their points are removed
   ok    cleanup            no copy left: 0 machines, 0 disks, 0 networks
 all passed
 ```
@@ -322,6 +381,15 @@ artifact.
   hung on a read. forkpoint's `prepare` timed out with the reason and removed what it had made.
   Restarting storage on the workers and capturing again fixed it. Change the target only with the
   cluster stopped.
+- **A copy of a copy kept its connection and carried nothing.** The first probes of `bisect` had
+  their connection open, with no reconnect, and not one line came through it. netfilter
+  translates a connection when it first tracks it and keeps that translation while it tracks it.
+  A first copy tracks nothing from before the capture. A copy of a copy came with the first copy's
+  memory, so every connection was still translated to the first copy's addresses, and TCP waited
+  longer before each new try (51 s after 8 tries). The guest service now forgets every tracked
+  connection when it translates (ctnetlink, as `conntrack -F` does, which the machines do not
+  have), and each connection is tracked again under the new translation from its next packet. The
+  self-test checks that lines keep coming in every probe.
 - **Three virtax releases in one week.** The cluster went from 0.1.18 to 0.1.21 in place, one
   `virtax-install up` per release, and every number here was measured again on 0.1.21. One copy
   alone starts as fast as before (0.8 to 1 s from create to running); with many copies at once the
@@ -471,6 +539,8 @@ bin/forkpoint run aave-mesh scenarios/aave-mesh-failures.txt # machines and netw
 QUIET=70 bin/forkpoint run aave-mesh scenarios/aave-mesh-partition.txt
 bin/forkpoint run aave-mesh scenarios/aave-repeat.txt        # the same crash ten times
 bin/forkpoint run jobs scenarios/jobs.txt -j 4
+bin/forkpoint bisect aave "stop bot; price WETH -10; wait 4; price WETH -20" --fix "start bot" \
+  --fail "(.new_deficit_usd + .after.underwater_usd) > 0"   # when is it too late to fix
 ON="worker-0 worker-1" bin/forkpoint run aave-mesh scenarios/aave-mesh-crowd.txt  # 30 copies over two workers
 
 test/run.sh [--control]       # forkpoint's own tests

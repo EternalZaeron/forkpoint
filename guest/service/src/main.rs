@@ -11,8 +11,9 @@
 //! for the new address and then:
 //!   - puts the old address back, on `lo`, so the old sockets are local again;
 //!   - translates the whole old range to the new one, 1:1 and both ways, with nftables prefix NAT.
-//! Inside the machine everything still lives on the old range; on the wire it is the new one. Then
-//! it lifts the hold forkpoint put on eth0 just before the capture: until then the copy drops
+//! Inside the machine everything still lives on the old range; on the wire it is the new one. It
+//! forgets the connections netfilter tracks: a copy of a copy would otherwise keep sending on to
+//! the addresses of the copy it was taken from. Then it lifts the hold forkpoint put on eth0 just before the capture: until then the copy drops
 //! every packet rather than answer a peer's with a reset for a connection it cannot yet see. It
 //! needs to be told one thing: how big the stack's network is, as its config, `{"prefix":24}` (24
 //! when it is not told). virtax gives a machine its address as a /32, so the machine cannot see it.
@@ -112,8 +113,52 @@ async fn translate(home: Ipv4Addr, now: Ipv4Addr, prefix: u8) -> Result<(), Stri
          chain in   {{ type nat hook input       priority  100; ip saddr {new} snat ip prefix to {old}; }}\n}}\n"
     );
     run("nft", &["-f", "-"], Some(&rules)).await?;
+    if let Err(why) = forget_tracked() {
+        say(format_args!("could not forget the tracked connections: {why}"));
+    }
     release().await;
     Ok(())
+}
+
+/// Forgets every connection netfilter tracks: ctnetlink's delete with nothing to match, as
+/// `conntrack -F` does, which the machine may not have. netfilter translates a connection when it
+/// first tracks it and keeps that translation for as long as it tracks it. In a copy of a copy,
+/// what it tracks came with the memory of the first copy, translated to that copy's addresses, so
+/// every packet would go on to them and be lost, and TCP would wait longer before each new try.
+/// Forgotten, a connection is tracked again from its next packet, under the translation that holds
+/// now. In a first copy it tracks nothing yet, and this changes nothing.
+fn forget_tracked() -> Result<(), String> {
+    const NETLINK_NETFILTER: libc::c_int = 12;
+    const CT_DELETE: u16 = (1 << 8) | 2; // NFNL_SUBSYS_CTNETLINK, IPCTNL_MSG_CT_DELETE
+    let mut ask = [0u8; 20]; // nlmsghdr, then nfgenmsg
+    ask[0..4].copy_from_slice(&20u32.to_ne_bytes());
+    ask[4..6].copy_from_slice(&CT_DELETE.to_ne_bytes());
+    ask[6..8].copy_from_slice(&((libc::NLM_F_REQUEST | libc::NLM_F_ACK) as u16).to_ne_bytes());
+    ask[8..12].copy_from_slice(&1u32.to_ne_bytes());
+    ask[16] = libc::AF_INET as u8;
+    // SAFETY: a socket of our own, plain buffers of the sizes given, closed on every path.
+    unsafe {
+        let fd = libc::socket(libc::AF_NETLINK, libc::SOCK_RAW | libc::SOCK_CLOEXEC, NETLINK_NETFILTER);
+        if fd < 0 {
+            return Err(std::io::Error::last_os_error().to_string());
+        }
+        let mut to: libc::sockaddr_nl = std::mem::zeroed();
+        to.nl_family = libc::AF_NETLINK as libc::sa_family_t;
+        let to_len = std::mem::size_of::<libc::sockaddr_nl>() as libc::socklen_t;
+        let sent = libc::sendto(fd, ask.as_ptr().cast(), ask.len(), 0, (&raw const to).cast(), to_len);
+        let mut answer = [0u8; 256];
+        let got = if sent == ask.len() as isize { libc::recv(fd, answer.as_mut_ptr().cast(), answer.len(), 0) } else { -1 };
+        let failed = std::io::Error::last_os_error();
+        libc::close(fd);
+        if got < 20 {
+            return Err(failed.to_string());
+        }
+        // The kernel's answer is an NLMSG_ERROR whose code is 0 when it was done.
+        match i32::from_ne_bytes([answer[16], answer[17], answer[18], answer[19]]) {
+            0 => Ok(()),
+            code => Err(std::io::Error::from_raw_os_error(-code).to_string()),
+        }
+    }
 }
 
 /// The machine was held before the capture (forkpoint-net hold): it may talk now. Also when there

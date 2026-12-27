@@ -91,6 +91,25 @@ if [ "$(vx node list --json | jq '[.. | objects | select(.kind? == "worker")] | 
       | "        \($s): the connection stood still for at most \($g) ms"' "$sum"
   done
 fi
+# bisect: copies of checkpoints of a copy. The marks make the answer known beforehand: the fix
+# (mark fix) comes too late once s3 has been marked, which is step 5. Every probe is a copy of a
+# copy, started from a checkpoint taken while the connection ran: it must keep that connection,
+# made before the stack was first captured.
+if [ "${1:-}" != --control ]; then
+  out=$(bin/forkpoint bisect pair "mark s1; wait 1; mark s2; wait 1; mark s3; wait 1; mark s4; wait 1; mark end" \
+          --fix "mark fix; wait 1; mark fixed" --fail '(.after.marks.fix == null) or (.after.marks.fix.at > .after.marks.s3.at)' -j 3 2>&1)
+  bdir=$(sed -n 's/.*results: //p' <<<"$out")
+  bcheck() {   # bcheck WHAT JQ on bisect.json and probes.json
+    if jq -e -n --slurpfile b "$bdir/bisect.json" --slurpfile p "$bdir/probes.json" "$2" >/dev/null 2>&1; then printf '  ok    %-18s %s\n' bisect "$1"
+    else printf '  FAIL  %-18s %s\n' bisect "$1"; fails=$((fails + 1)); fi
+  }
+  bcheck "finds the step after which the fix is too late (step 5, mark s3)"  '$b[0].too_late_after == 5 and $b[0].last_in_time == 4'
+  bcheck "each probe, a copy of a copy, keeps the connection made before the first capture" \
+    '$p[0] | length >= 3 and all(.[]; .error == null and (.after.closed | not) and .after.srv_by_old_address.ever == 1)'
+  bcheck "lines keep coming in each probe after its fix"                    '$p[0] | all(.[]; (.after.marks.fixed.lines - .after.marks.fix.lines) >= 15)'
+  bcheck "no checkpoint is left: their points are removed"                  "$(vx point list --json | jq '[.points[] | select(.name | startswith("fp-"))] | length') == 0"
+  grep -E '^(round|in time|too late)' <<<"$out" | sed 's/^/        /'
+fi
 # Every copy above is gone, whether it passed or failed: no machine, disk or network of one is left.
 left=$(vx machine list --json | jq '[.machines[] | select(.name | startswith("fp-"))] | length')
 left_d=$(vx disk list --json | jq '[.disks[] | select(.name | startswith("fp-"))] | length')

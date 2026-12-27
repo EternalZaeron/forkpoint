@@ -27,6 +27,14 @@ table ip forkpoint {
   chain in   { type nat hook input       priority  100; ip saddr $new snat ip prefix to $old; }
 }
 NFT
+    # Forget the connections netfilter tracks, as the guest service does: in a copy of a copy they
+    # would keep the translation of the copy they came from.
+    if command -v conntrack >/dev/null; then conntrack -F >/dev/null 2>&1 || true
+    elif command -v python3 >/dev/null; then python3 -c '
+import socket, struct
+s = socket.socket(socket.AF_NETLINK, socket.SOCK_RAW, 12); s.bind((0, 0))
+s.send(struct.pack("=IHHII", 20, 0x102, 5, 1, 0) + struct.pack("BBH", socket.AF_INET, 0, 0)); s.recv(256)' 2>/dev/null || true
+    fi
     nft delete table ip forkpoint_hold 2>/dev/null || true
     ;;
   hold)
