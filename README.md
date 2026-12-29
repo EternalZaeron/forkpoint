@@ -21,7 +21,7 @@ And when a scenario goes wrong, forkpoint can find the moment it became too late
 checkpoint of the running copy after every step and starts copies of the copy from them
 ([bisect](#when-is-it-too-late-bisect)).
 
-Every number below was measured with the final code, on virtax 0.1.21, on a cluster of two
+Every number below was measured with the final code, on virtax 0.1.26, on a cluster of two
 workers: two GCP `n2-standard-8` (8 vCPU, 32 GB each, with nested virtualization), a small control
 node, and one NVMe-oF storage pool that both workers reach ([deploy/cluster](deploy/cluster)). *One worker* means every copy ran on
 worker-0. *Two workers* means the machines of the copies were spread over both
@@ -30,31 +30,32 @@ worker-0. *Two workers* means the machines of the copies were spread over both
 | | Aave v3 stack, one machine | Aave v3 stack, four machines | job queue, four machines |
 |---|---|---|---|
 | What is in it | anvil mainnet fork, 300 positions, Postgres, indexer, liquidation bot | the same, one machine for each part | Postgres queue, two workers, the service they pay |
-| Bring it up, once | 158 s | 192 s | 17 s |
-| Pause every machine, then capture them all | 45 ms, 7.7 s | 49 ms, 15.0 s | 50 ms, 8.0 s |
-| A copy ready, alone | **1.9 to 2.7 s** | **2.4 to 2.5 s** | 1.2 to 2.5 s, 4 at a time |
+| Bring it up, once | 116 s | 172 s | 15 s |
+| Pause every machine, then capture them all | 27 ms, 6.6 s | 39 ms, 12.5 s | 40 ms, 6.6 s |
+| A copy ready, alone | **1.4 to 1.6 s** | **1.4 to 2.0 s** | 1.0 to 3.3 s, 4 at a time |
 
 | | one worker | two workers |
 |---|---|---|
-| 15 crash scenarios, one copy at a time | 188 s | |
-| 15 crash scenarios, all copies at once | **67 s** | **39 s** |
-| 30 crash depths, all copies at once | 157 s | **77 s** |
-| 10 failure scenarios, four machines each, all at once | 53 s | 34 s |
-| 10 copies of four machines, one crash | 61 s | 30 s |
-| 30 copies of four machines, one crash: 120 machines | | 100 s |
-| 17 job-queue scenarios, 4 copies at a time / all 17 at once | 175 s / 103 s | |
+| 15 crash scenarios, one copy at a time | 163 s | |
+| 15 crash scenarios, all copies at once | **50 s** | **27 s** |
+| 30 crash depths, all copies at once | 105 s | **54 s** |
+| 10 failure scenarios, four machines each, all at once | 39 s | 27 s |
+| 10 copies of four machines, one crash | 42 s | 21 s |
+| 30 copies of four machines, one crash: 120 machines | | 75 s |
+| 17 job-queue scenarios, 4 copies at a time / all 17 at once | 161 s / 87 s | |
 
-For comparison, bringing the stack up again for every scenario costs 158 s plus the scenario
-itself. For 30 scenarios that is about 84 minutes (computed: 30 × (158 s + ~10 s)).
+For comparison, bringing the stack up again for every scenario costs 116 s plus the scenario
+itself. For 30 scenarios that is about 63 minutes (computed: 30 × (116 s + ~10 s)).
 
-The first copy of a stack after the cluster starts comes from a cold storage pool and takes
-10 to 16 s (see Limits); the times above are the copies after it.
+The first copy of a stack after the storage host starts comes from a cold pool and can take
+10 to 17 s (see Limits). Every run here followed a `prepare`, so none met it.
 
 The answers do not depend on where the copies ran. All 30 crash depths gave the same
-liquidations on one worker and on two, and the same deficit and bot profit to within $2: Aave
-accrues interest by the second, and copies that ran at different speeds mined their blocks at
-different times. So did 14 of the 15 crash scenarios, and the one that differed is decided by
-timing (below). The 50 copies of one crash below all agree, and so do the failure scenarios.
+liquidations, deficit and bot profit, to the dollar, on one worker and on two. So did 13 of the
+15 crash scenarios. Of the other two, one is decided by timing (below); in the other, the bot
+that runs out of money, the deficit differed by $289 of $43k, because Aave accrues interest by
+the second and the two copies mined their blocks at different times. The 50 copies of one crash
+below all agree, and so do the failure scenarios.
 
 ## What it finds
 
@@ -71,28 +72,28 @@ move-srv                 mark a; wait 1; move srv; mark moved; wait 3; mark end
 
 ### A crash, played 15 ways
 
-All 15 scenarios ran at once on the one-machine stack, on one worker, in 67 s
+All 15 scenarios ran at once on the one-machine stack, on one worker, in 50 s
 ([raw results](docs/results/w1-scenarios-15.json)):
 
 | scenario | liquidations | repaid | bot profit | still liquidatable | new Aave deficit | blocks mined |
 |---|---|---|---|---|---|---|
-| eth-10 | 30 | $206k | $8k | 0 | $0 | 60 |
-| eth-30 | 159 | $1.66M | $66k | 0 | **$112k** | 204 |
-| eth-60 | 300 | $1.99M | $79k | 0 | **$1.13M** | 315 |
-| eth-30-bot-down | 0 | $0 | $0 | 159 | $0, but $62k underwater | 1 |
-| eth-30-bot-thin | 24 | $250k | $10k | 135 | $43k | **644** |
-| eth-30-indexer-down | 0 | $0 | $0 | **159** | $0, but $62k underwater | 1 |
-| eth-staged-15-30-45 | 250 | $2.20M | $45k | 0 | $447k | 286 |
-| usdc-up-15 | 48 | $484k | $95k | 0 | $0 | 56 |
+| eth-10 | 30 | $190k | $8k | 0 | $0 | 48 |
+| eth-30 | 159 | $1.59M | $63k | 0 | **$105k** | 218 |
+| eth-60 | 300 | $1.89M | $75k | 0 | **$1.07M** | 317 |
+| eth-30-bot-down | 0 | $0 | $0 | 159 | $0, but $57k underwater | 1 |
+| eth-30-bot-thin | 25 | $250k | $10k | 134 | $43k | **697** |
+| eth-30-indexer-down | 0 | $0 | $0 | **159** | $0, but $57k underwater | 1 |
+| eth-staged-15-30-45 | 250 | $2.11M | $33k | 0 | $415k | 308 |
+| usdc-up-15 | 48 | $444k | $87k | 0 | $0 | 75 |
 
 What these runs show:
 
 - **Liquidating everyone is not enough.** At −30% the bot clears every unhealthy position, and
-  Aave still books $112k of deficit. Aave 3.3 and later write off what the collateral cannot cover.
+  Aave still books $105k of deficit. Aave 3.3 and later write off what the collateral cannot cover.
 - **A bot that runs out of money keeps spending.** With $250k of capital the bot runs dry after
-  24 liquidations. It then keeps sending liquidations that revert, and they are mined as blocks:
-  644 blocks, against 204 for the same crash with enough capital. Alone on the worker, it mined
-  1,000 against 160 ([raw results](docs/results/w1-scenarios-1.json)).
+  25 liquidations. It then keeps sending liquidations that revert, and they are mined as blocks:
+  697 blocks, against 218 for the same crash with enough capital. Alone on the worker, it mined
+  1,260 against 160 ([raw results](docs/results/w1-scenarios-1.json)).
 - **A stopped indexer hides the risk.** With the indexer down, the stack's own database says
   nothing is liquidatable. The chain says 159 positions are. This is why the report reads the
   chain, not the stack's database.
@@ -102,43 +103,43 @@ What these runs show:
 
   | where the copy ran | liquidations | bot profit | new deficit |
   |---|---|---|---|
-  | alone on worker-0 | 255 | −$190k | $228k |
-  | with 14 other copies, on two workers | 250 | −$114k | $295k |
-  | with 14 other copies, on one worker | 250 | $45k | $447k |
+  | alone on worker-0 | 250 | −$128k | $267k |
+  | with 14 other copies, on two workers | 250 | −$59k | $323k |
+  | with 14 other copies, on one worker | 250 | $33k | $415k |
 
-  The faster the bot, the more it liquidates before each drop, the more it loses, and the less
+  The faster the bot, the earlier it liquidates before each drop, the more it loses, and the less
   the protocol loses. How fast the bot is decides who pays. This is the one scenario of the 15
-  whose answer moved with where it ran.
+  whose answer moved far with where it ran.
 
-The same crash at 30 depths, −2% to −60%, all at once, took 157 s on one worker and 77 s on two,
-with the same liquidations in every one of the 30, and amounts within $1 ([raw results](docs/results/w1-grid-30.json),
+The same crash at 30 depths, −2% to −60%, all at once, took 105 s on one worker and 54 s on two,
+with the same liquidations and the same amounts, to the dollar, in every one of the 30 ([raw results](docs/results/w1-grid-30.json),
 [two workers](docs/results/w2-grid-30.json)):
 
 | ETH drop | 6% | 10% | 18% | 20% | 30% | 40% | 50% | 52% | 60% |
 |---|---|---|---|---|---|---|---|---|---|
 | liquidations | 6 | 30 | 80 | 98 | 159 | 220 | 286 | 300 | 300 |
-| new deficit | $0 | $0 | $1.7k | $8.1k | $112k | $334k | $672k | $754k | $1.13M |
-| bot profit | $1.3k | $8.2k | $35k | $42k | $66k | $82k | $90.6k | **$91.3k** | $79k |
+| new deficit | $0 | $0 | $1.5k | $7.2k | $105k | $317k | $640k | $718k | $1.07M |
+| bot profit | $1.2k | $7.6k | $33k | $40k | $63k | $78k | $85.3k | **$86.2k** | $75k |
 
 The deficit starts at −18%. The bot's profit peaks at −52%, where every position is liquidated,
 and falls after that.
 
 ### The machines fail, the network splits
 
-The four-machine stack ran 10 failure scenarios at once, in 53 s on one worker and 34 s on two
+The four-machine stack ran 10 failure scenarios at once, in 39 s on one worker and 27 s on two
 ([raw results](docs/results/w1-mesh-failures.json), [two workers](docs/results/w2-mesh-failures.json)).
 forkpoint does these steps itself, to whole machines. The liquidations were the same on one
 worker and on two:
 
 | scenario | liquidations | still liquidatable | first liquidation after the last step, one worker / two |
 |---|---|---|---|
-| eth-30 | 159 | 0 | 3.4 s / 2.9 s |
-| eth-30-db-frozen-10s: `pause db` through the crash | 159 | 0 | 9.2 s / 3.5 s |
-| eth-30-chain-frozen-10s | 159 | 0 | 9.2 s / 4.5 s |
-| eth-30-indexer-frozen-10s | 159 | 0 | 8.9 s / 3.4 s |
-| eth-30-bot-cut-from-db: `cut`, 10 s, `heal` | 159 | 0 | 9.7 s / 4.5 s |
-| eth-30-bot-cut-from-chain | 159 | 0 | 8.7 s / 5.8 s |
-| eth-30-indexer-cut-chain | 159 | 0 | 9.6 s / 6.9 s |
+| eth-30 | 159 | 0 | 6.5 s / 4.1 s |
+| eth-30-db-frozen-10s: `pause db` through the crash | 159 | 0 | 4.5 s / 3.4 s |
+| eth-30-chain-frozen-10s | 159 | 0 | 5.5 s / 3.1 s |
+| eth-30-indexer-frozen-10s | 159 | 0 | 5.3 s / 3.3 s |
+| eth-30-bot-cut-from-db: `cut`, 10 s, `heal` | 159 | 0 | 4.1 s / 3.2 s |
+| eth-30-bot-cut-from-chain | 159 | 0 | 4.1 s / 3.1 s |
+| eth-30-indexer-cut-chain | 159 | 0 | 7.3 s / 5.0 s |
 | eth-30-db-dies: `kill db` | 0 | 159, $60k underwater | never |
 | eth-30-bot-machine-dies | 0 | 159, $60k underwater | never |
 | eth-30-split-for-good: `cut` with no `heal` | 0 | 159, $60k underwater | never |
@@ -155,24 +156,25 @@ bot takes to liquidate again. Each scenario ran three times
 
 | cut for | bot back after the heal, pg defaults | with a 2 s query timeout |
 |---|---|---|
-| 5 s | 4.0 s, 4.6 s, 4.3 s | 3.8 s, 6.1 s, 4.0 s |
-| 10 s | 4.1 s, 4.3 s, 3.8 s | 4.4 s, 4.1 s, 4.4 s |
-| 20 s | 6.4 s, 8.1 s, 8.4 s | 3.0 s, 3.0 s, 3.1 s |
-| 30 s | **22.7 s, 22.7 s**, 6.7 s | 3.0 s, 3.0 s, 3.3 s |
-| 45 s | 8.1 s, 8.2 s, **24.0 s** | 2.8 s, 3.0 s, 2.9 s |
-| 60 s | **48.6 s**, 9.5 s, **46.8 s** | 3.2 s, 3.3 s, 2.9 s |
+| 5 s | 2.3 s, 2.7 s, 2.4 s | 2.5 s, 2.6 s, 2.4 s |
+| 10 s | 4.5 s, 2.9 s, 3.7 s | 2.7 s, 2.7 s, 3.0 s |
+| 20 s | 7.2 s, 7.1 s, **16.3 s** | 2.3 s, 2.2 s, 2.5 s |
+| 30 s | 5.3 s, 5.2 s, 7.2 s | 2.5 s, 2.9 s, 2.7 s |
+| 45 s | 9.9 s, **23.9 s, 23.8 s** | 2.2 s, 2.2 s, 2.2 s |
+| 60 s | **47.4 s, 51.0 s**, 8.3 s | 2.3 s, 2.5 s, 2.3 s |
 
 With pg's defaults the recovery time is a sawtooth, not a curve. A query sent during the split
 sits in TCP's retransmit queue, and TCP retries with an exponential backoff. The retries land
 about 6, 13, 25, 51 and 102 s after the query was sent. After the network heals, nothing happens
-until the next retry. A 60 s split usually waits for the retry at 102 s: 47 to 49 s of extra
-downtime, in two runs of three. A 45 s split usually waits only for the retry at 51 s, so it
-costs less than a 30 s one. Where the sawtooth falls depends on when the stuck query was sent:
-a 30 s split cost 23 s twice and 7 s once, a 45 s split 8 s twice and 24 s once, and a 60 s split
-47 to 49 s twice and 10 s once.
+until the next retry. A 60 s split usually waits for the retry at 102 s: 47 to 51 s of extra
+downtime, in two runs of three. In these runs a 30 s split cost less than a 20 s
+one, all three times: a longer split is not always a longer outage. Where the sawtooth falls depends on when the stuck
+query was sent: a 20 s split cost 7 s twice and 16 s once, a 45 s split 24 s twice and 10 s once,
+and a 60 s split 47 to 51 s twice and 8 s once. On virtax 0.1.21 the same runs fell elsewhere on
+the same teeth: there a 30 s split cost 23 s twice, and a 45 s one 8 s twice.
 
 The fix is a query timeout ([common.mjs](stacks/aave/common.mjs)). pg then throws the stuck
-connection away and opens a new one, and the bot was back within 2.8 to 6.1 s in all 18 runs.
+connection away and opens a new one, and the bot was back within 2.2 to 3.0 s in all 18 runs.
 Both columns come from one run against one capture: the no-timeout scenarios start with
 `set bot PG_TIMEOUT_MS=0`, which brings back pg's default.
 
@@ -191,13 +193,13 @@ scenario counts the jobs paid twice after the copy woke
 |---|---|
 | nothing happens | 0 |
 | `pause w1` for 1, 2, 3 or 4 s | 0, 0, 0, 0 |
-| `pause w1` for 5, 6, 7, 8, 9 or 10 s | **8, 8, 4, 5, 9, 7** |
-| `cut w1 db` for 8 s | 3 |
-| `cut w1 sink` for 8 s | 3 |
-| `pause db` for 8 s | 5 |
+| `pause w1` for 5, 6, 7, 8, 9 or 10 s | **6, 2, 10, 4, 4, 10** |
+| `cut w1 db` for 8 s | 1 |
+| `cut w1 sink` for 8 s | 1 |
+| `pause db` for 8 s | 6 |
 | `kill w1` | 0 |
-| `pause w1` for 8 s, with idempotency keys | **0**, and 1 repeat refused |
-| `cut w1 db` for 8 s, with idempotency keys | **0**, and 7 repeats refused |
+| `pause w1` for 8 s, with idempotency keys | **0**, and 2 repeats refused |
+| `cut w1 db` for 8 s, with idempotency keys | **0**, and 2 repeats refused |
 
 The double payments start exactly at the lease. A worker that stops for longer comes back and pays
 the jobs in its batch, which the other worker has paid since. A worker that dies pays nothing
@@ -205,16 +207,17 @@ twice; the dangerous worker is one that is only slow. Pausing the database alone
 twice: when it wakes, its clock has jumped over every lease. Idempotency keys, which the scenarios
 switch on in the running copy with the `idempotent` step, stop all of it.
 
-Copying the stack showed one more thing. A copy pays 1 to 6 jobs twice as it wakes, before any
+Copying the stack showed one more thing. A copy pays up to 7 jobs twice as it wakes, before any
 scenario starts. A copy wakes minutes after the capture, and virtax sets every machine's clock to
 the present. So, for the queue, every lease taken before the capture has run out at once, and the
 workers take each other's batches. A live migration or a long stop-the-world pause does the same
 to a real queue.
 
 Under load the picture blurs. With all 17 copies at once (68 machines on one worker), copies paid
-up to 13 jobs twice as they woke, pauses of 2 and 3 s paid 1 and 2 jobs twice, and even the copy
-whose worker died paid 1, because the workers stalled on their own long enough to overrun a 5 s
-lease. Idempotency keys still stopped every one ([raw results](docs/results/w1-jobs-17.json)).
+up to 13 jobs twice as they woke, and the pauses past the lease paid 0 to 10 jobs twice in a
+different order: a 6 s pause paid none, a 10 s pause 2, a 7 s pause 10. How many jobs a worker
+holds when it stops, and how far its lease has run, depend on when it stops, and under that load
+it stops at other moments. Idempotency keys still stopped every one ([raw results](docs/results/w1-jobs-17.json)).
 
 ## When is it too late? (bisect)
 
@@ -231,38 +234,38 @@ bin/forkpoint bisect aave \
 ```
 round 1: checkpoints 3 5 8 10, between 1 (right) and 12 (wrong)
 round 2: checkpoints 6 7, between 5 (right) and 8 (wrong)
-checkpoint  after step      verdict  ready    liquidations  repaid $  bot profit $  left  underwater $  new deficit $
-1           stop bot        right    1691 ms  307           1600210   -107416       0     0             0
-3           wait 4          right    2538 ms  307           1600210   -107416       0     0             0
-5           wait 4          right    2201 ms  249           1615466   -113599       0     0             0
-6           price WETH -15  right    2327 ms  249           1615466   -113599       0     0             0
-7           wait 4          wrong    2248 ms  206           1643798   -89588        0     0             7535
-8           price WETH -20  wrong    2616 ms  206           1643798   -89588        0     0             7535
-10          price WETH -25  wrong    2559 ms  170           1672381   -32608        0     0             43295
-12          price WETH -30  wrong    2917 ms  159           1711937   68051         0     0             109749
+checkpoint  after step      verdict  ready    liquidations  repaid $  bot profit $  left  underwater $  new deficit $  blocks  misses
+1           stop bot        right    1697 ms  306           1499246   -101717       0     0             0              744     0
+3           wait 4          right    2112 ms  306           1499246   -101717       0     0             0              760     0
+5           wait 4          right    2102 ms  249           1511470   -107395       0     0             0              625     0
+6           price WETH -15  right    1603 ms  249           1511470   -107395       0     0             0              609     0
+7           wait 4          wrong    2083 ms  206           1539202   -84909        0     0             7152           448     0
+8           price WETH -20  wrong    2004 ms  206           1539202   -84909        0     0             7152           364     0
+10          price WETH -25  wrong    2243 ms  170           1564265   -30599        0     0             41268          305     0
+12          price WETH -30  wrong    1830 ms  159           1591777   63346         0     0             104693         166     0
 
 in time after step 6 ('price WETH -15'), too late after step 7 ('wait 4')
-8 probes in 2 round(s), 145404 ms
+8 probes in 2 round(s), 146795 ms
 ```
 
 A bot back within 4 s of ETH reaching -15% still liquidates every position before it goes
-underwater. Four seconds later it leaves $7.5k of bad debt, and at the end of the slide $110k. The
-whole search took 145 s, on virtax 0.1.22 and two workers ([raw results](docs/results/bisect-aave.json)).
+underwater. Four seconds later it leaves $7.2k of bad debt, and at the end of the slide $105k. The
+whole search took 147 s, on two workers ([raw results](docs/results/bisect-aave.json)).
 
 How it works:
 - One copy runs the steps and keeps a checkpoint of itself after each one: every machine held
   and paused, as at the first capture, then captured, then resumed with its traffic let through
-  again. A checkpoint paused the copy for 62 to 93 ms and took 1.0 to 1.4 s in all. It is written
+  again. A checkpoint paused the copy for 59 to 131 ms and took 0.9 to 1.5 s in all. It is written
   in the form of a prepared stack, so a copy starts from it as from any other.
 - A probe is a copy of a checkpoint (a copy of a copy) that does the fix, then the steps after it,
   and is judged by `--fail` (jq on the result) against where the steps began. Probes were ready in
-  1.7 to 2.9 s.
+  1.6 to 2.2 s.
 - The first step is what goes wrong, so probing starts after it: the fix right after the first step
   must come out right, and after the last wrong. Each round then probes up to `-j` checkpoints at
   once, evenly spread between the last right and the first wrong one, until they are next to each
   other. A probe that comes out right after one that came out wrong is reported: the answer is not
   one-way then. `--every S` splits each wait into waits of S seconds, to look inside a long one.
-- Without copies, each probe would bring the stack up again (158 s) and replay the steps before it.
+- Without copies, each probe would bring the stack up again (116 s) and replay the steps before it.
 
 The self-test runs a bisect whose answer is known from the steps (below), and checks that every
 probe keeps the connection that was open when the stack was first captured.
@@ -271,11 +274,11 @@ probe keeps the connection that was open when the stack was first captured.
 
 Ten copies of the four-machine stack played the same −30% crash at once, on one worker and then
 on two ([one worker](docs/results/w1-repeat.json), [two](docs/results/w2-repeat.json)). Then 30
-copies, 120 machines, played it at once on two workers, in 100 s
+copies, 120 machines, played it at once on two workers, in 75 s
 ([raw results](docs/results/w2-crowd-30.json)). All 50 copies ended with the same 159
-liquidations, $68,562 bot profit and $110,639 of new deficit, to the dollar, and $1,719,778 or
-$1,719,779 repaid: one dollar of interest, from the seconds a copy ran. Only the number of blocks
-differed, from 160 to 268: how many liquidations that revert the bot sent depends on timing.
+liquidations, $67,583 bot profit, $109,683 of new deficit and $1,698,241 repaid, to the dollar.
+Only the number of blocks differed, from 160 to 298: how many liquidations that revert the bot
+sent depends on timing.
 
 Getting there took three fixes, each found by a run like this one:
 - The first time this ran, 2 copies out of 20 said 153 and 154 liquidations, with the same final
@@ -301,7 +304,7 @@ passed with `srv` and `cli` on different workers.
 A running copy can also move between workers in the middle of a scenario: the step `move srv`
 calls `vx machine move`. In the self-test, `srv` sends `cli` a line every 50 ms. Moved one at a
 time, both at once, and there and back, the connection never broke, and the longest gap between
-two lines was 101 to 184 ms ([raw results](docs/results/self-test-moves.json)). Up to 0.1.19,
+two lines was 121 to 138 ms (moving `cli` alone left no gap over 90 ms) ([raw results](docs/results/self-test-moves.json)). Up to 0.1.19,
 virtax sometimes called a move off while other moves of the same machines were finishing, and
 said it could be tried again; 0.1.20 fixed that. forkpoint still tries a move that is called off,
 or that meets a machine still arriving from its last move, up to three times.
@@ -310,7 +313,7 @@ or that meets a machine still arriving from its last move, up to three times.
 
 [test/run.sh](test/run.sh) checks forkpoint with forkpoint. Its stack ([stacks/pair](stacks/pair))
 is two machines: `srv` sends `cli` a line every 50 ms over one TCP connection. Every test is a
-scenario ([test/pair.txt](test/pair.txt)), and the final run on two workers (virtax 0.1.22) passed all 44 checks
+scenario ([test/pair.txt](test/pair.txt)), and the final run on two workers passed all 44 checks
 ([output](docs/results/self-test.txt)):
 
 ```
@@ -350,12 +353,12 @@ comes at all.
 ## On a free GitHub runner
 
 [live.yml](.github/workflows/live.yml) runs all of it on real virtax on one of GitHub's own
-runners, after every change to the code: a new one-server cluster of virtax 0.1.21, the guest
+runners, after every change to the code: a new one-server cluster of virtax 0.1.26, the guest
 service built and installed, the control (15 checks fail, as they must on one worker, where the
 move checks do not run), the self-test (all pass), the Aave stack prepared from mainnet, and the
 15 crash scenarios, each in its own copy with no way out. On a runner of this private repository
-(2 processors, 7.7 GiB) it took 15 minutes; a copy was ready in 2.2 to 4.5 s, and the copies had
-0 mainnet misses. The run's summary page shows every table, and its results are kept as an
+(2 processors, 7.7 GiB) it took 18 minutes; a copy was ready in 4.2 to 25.5 s, one at a time on
+the runner's own disk, and the copies had 0 mainnet misses. The run's summary page shows every table, and its results are kept as an
 artifact.
 
 ## What the runs found in the setup
@@ -391,12 +394,26 @@ artifact.
   have), and each connection is tracked again under the new translation from its next packet. The
   self-test checks that lines keep coming in every probe.
 - **Three virtax releases in one week.** The cluster went from 0.1.18 to 0.1.21 in place, one
-  `virtax-install up` per release, and every number here was measured again on 0.1.21. One copy
+  `virtax-install up` per release, and the numbers were measured again on 0.1.21. One copy
   alone starts as fast as before (0.8 to 1 s from create to running); with many copies at once the
   runs took 5 to 15% longer than on 0.1.18. 0.1.20 fixed points whose disks could be older than
   their memory when the machine wrote between the capture being asked and the machine being held
   (virtax #1987). forkpoint pauses every machine and waits until each one is paused before it asks
   for any capture, so nothing writes in that window.
+- **Five more releases, measured again.** The cluster went from 0.1.21 to 0.1.26 in place, one
+  `virtax-install up` per release, the last two (0.1.25, 0.1.26) in 3 minutes. 0.1.25 made a
+  worker promise only its own memory to machines, where it had promised twice that; the cluster
+  file now sets `overcommit = 2.0`, as before, and so does the runner's. Every number here was
+  measured again on 0.1.26: the same runs took 8 to 43% less time than on 0.1.21 (the partition
+  runs, which wait out `QUIET`, aside), with the same liquidations everywhere.
+- **An answer read before it was written.** In the first full run on 0.1.26, one bisect probe of
+  eight ended with "stopped (status 1)" and an empty log. The guest service wrote
+  `/run/forkpoint-net` in place, so a read could find it empty; forkpoint took the successful read
+  for the answer, and the second try that followed was the last command of an `&&` list, which
+  under `set -e` ended the copy before anything was logged. The service now writes the file aside
+  and renames it, forkpoint waits for an answer that reads as JSON, and a failed second try falls
+  through to translating from outside. With the fix, the 677 machines of the full run had 0
+  errors and 0 translations from outside, and so did every bisect probe.
 - **A copy of a copy stopped at 62.** Forking the copy that found something, then forking its copy,
   is the natural way to narrow a failure down. On virtax 0.1.21 and 0.1.22 such a chain stopped at
   generation 63: the point a copy was started from keeps every layer of every generation before
@@ -408,8 +425,8 @@ artifact.
   about 2 minutes) and reported as [virtax #2398](https://github.com/boxd-sh/virtax/issues/2398).
   The virtax team confirmed the cause and fixed it in 0.1.23: past 32 layers the worker now
   merges the layers that only points hold, whoever's points they are, and the chain went into
-  their nightly tests. On 0.1.24 the same script runs 70 generations, each copy carrying on from
-  its parent's memory.
+  their nightly tests. On 0.1.24 and 0.1.26 the same script runs 70 generations, each copy carrying
+  on from its parent's memory.
 
 ## How it works
 
@@ -420,14 +437,14 @@ artifact.
  │ db .11      Postgres                        │ copy  │ each machine, inside:              │
  │ indexer .12 ── reads chain, writes db       │ ───►  │   still 10.96.K.x, still talking   │
  │ bot .13     ── reads db, liquidates on chain│       │   over the connections it had      │
- └── pause all (49 ms) ── capture all (15.0 s) ┘       └─ steps (act.sh, pause/kill/cut) ───┘
+ └── pause all (39 ms) ── capture all (12.5 s) ┘       └─ steps (act.sh, pause/kill/cut) ───┘
                                                           → report.mjs until it settles
 ```
 
 ### One instant for the whole stack
 
 `prepare` brings each machine up with `start.sh ROLE`. Then it pauses all of them in parallel and
-waits until each one is paused, which takes 49 to 50 ms for four machines. Only then does it
+waits until each one is paused, which takes 39 to 40 ms for four machines. Only then does it
 capture each one. No machine runs on past the others. A packet one machine sent in that window
 is still in the sender's kernel, unacknowledged, and TCP sends it again in the copy.
 
@@ -456,8 +473,8 @@ static Rust and speaks virtax's init protocol on a socket. It works like this:
 
 Inside the machine everything still lives on the old range. On the wire everything travels on
 the new one. No application knows it was copied, and forkpoint does nothing per machine. For a
-copy alone, the translation is in 70 to 210 ms after virtax tells the service the machine started
-from a point; with 30 copies starting at once, within 2.7 s. The service writes what it did to
+copy alone, the translation is in 86 to 194 ms after virtax tells the service the machine started
+from a point; with 30 copies starting at once, within 1.9 s. The service writes what it did to
 `/run/forkpoint-net`, and forkpoint waits for that before the first step. A machine with no answer
 in 30 s is logged as it is (addresses, routes, nftables, processes, virtax's view and logs) and
 translated from outside; the result names it (`translated_from_outside`). The one thing the service is told is how big the stack's network is
@@ -524,7 +541,7 @@ runs it is 70 s, because a bot waiting on TCP can make no progress for most of a
 
 You need a Linux host with KVM and kernel 6.17 or later. The numbers above come from the two GCP
 `n2-standard-8` workers described at the top, with nested virtualization, running Ubuntu 26.04 and
-virtax 0.1.21. One server is enough to start; [deploy/cluster](deploy/cluster) has what the second
+virtax 0.1.26. One server is enough to start; [deploy/cluster](deploy/cluster) has what the second
 worker needs: the NVMe-oF target and the cluster file.
 
 ```bash

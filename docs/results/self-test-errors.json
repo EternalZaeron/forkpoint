@@ -1,32 +1,32 @@
 {
   "stack": {
     "stack": "pair",
-    "range": "10.96.3.0/24",
-    "network": "net_b7fe418e491474bac825",
-    "up_ms": 5022,
-    "paused_ms": 48,
-    "captured_ms": 3150,
+    "range": "10.96.5.0/24",
+    "network": "net_8f5f656875dc9f840d5a",
+    "up_ms": 4881,
+    "paused_ms": 31,
+    "captured_ms": 2775,
     "guest_service": true,
     "placed_on": "",
     "machines": [
       {
         "name": "srv",
-        "address": "10.96.3.10",
-        "point": "pnt_b5cbb2c0ba9ba1a92abf",
-        "disk": "dsk_407e1863a33dc150cc8f",
-        "machine": "mch_a8022abf860cceb1f535"
+        "address": "10.96.5.10",
+        "point": "pnt_e9216344ab4a40c67516",
+        "disk": "dsk_87f48bc9c6be2c2b016a",
+        "machine": "mch_fe325921a1dd0d00f10a"
       },
       {
         "name": "cli",
-        "address": "10.96.3.11",
-        "point": "pnt_b7e302d5f8e7564465c8",
-        "disk": "dsk_e5eef1ac3bc3d281aebc",
-        "machine": "mch_bc344b33ad74b5ec6344"
+        "address": "10.96.5.11",
+        "point": "pnt_9403d15be3aed4acdbb5",
+        "disk": "dsk_c438b22427e79d811e85",
+        "machine": "mch_18d472b2cfe72cebf5dc"
       }
     ]
   },
   "parallel": 4,
-  "wall_ms": 3396,
+  "wall_ms": 3173,
   "table": "lines|.after.lines\nclosed|.after.closed\ninternet|.after.internet\nsrv connections|.after.srv_by_old_address.ever",
   "scenarios": [
     {
