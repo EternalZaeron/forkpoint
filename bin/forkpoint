@@ -261,15 +261,21 @@ scenario() {
     local wait_tr=$(( ${TRANSLATE_WAIT:-30} * 1000 ))
     for i in $(seq 0 $((n - 1))); do
       [ "$wait_tr" -gt 0 ] || break   # TRANSLATE_WAIT=0: do not ask the service at all (a test)
-      until vx machine exec "${ids[$i]}" --no-terminal --timeout 15s -- cat /run/forkpoint-net > "$tmp/tr.$i" 2>/dev/null; do
+      # An answer counts only once it reads as one: an exec can succeed on a file not yet written.
+      until vx machine exec "${ids[$i]}" --no-terminal --timeout 15s -- cat /run/forkpoint-net > "$tmp/tr.$i" 2>/dev/null &&
+            jq -e .now "$tmp/tr.$i" >/dev/null 2>&1; do
         [ $(( $(now) - T0 )) -ge "$wait_tr" ] && { rm -f "$tmp/tr.$i"; break; }
         sleep 0.05
       done &
     done
     wait
     for i in $(seq 0 $((n - 1))); do
-      [ "$wait_tr" -gt 0 ] && [ ! -s "$tmp/tr.$i" ] &&
-        vx machine exec "${ids[$i]}" --no-terminal --timeout 30s -- cat /run/forkpoint-net > "$tmp/tr.$i" 2>/dev/null
+      # One more try for a machine with no answer yet. Under set -e a failed try must not end the
+      # scenario unseen (it did, with an empty log): it falls through to translating from outside.
+      if [ "$wait_tr" -gt 0 ] && [ ! -s "$tmp/tr.$i" ]; then
+        vx machine exec "${ids[$i]}" --no-terminal --timeout 30s -- cat /run/forkpoint-net > "$tmp/tr.$i" 2>/dev/null || true
+        jq -e .now "$tmp/tr.$i" >/dev/null 2>&1 || rm -f "$tmp/tr.$i"
+      fi
       if [ -s "$tmp/tr.$i" ]; then cat "$tmp/tr.$i" >> "$log"; continue; fi
       mn=$(jq -r ".machines[$i].name" "$state")
       echo "$mn: no answer from the guest service in ${TRANSLATE_WAIT:-30}s; translating from outside" >> "$log"

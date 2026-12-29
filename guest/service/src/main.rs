@@ -208,7 +208,10 @@ impl Service {
                             let (old, new) = (range(home, prefix), range(now, prefix));
                             say(format_args!("{old} is kept on {new}, in {took} ms"));
                             let said = format!("{{\"home\":\"{home}\",\"now\":\"{now}\",\"old\":\"{old}\",\"new\":\"{new}\",\"ms\":{took}}}\n");
-                            let _ = std::fs::write(STATE, said);
+                            // Written aside and renamed: forkpoint reads this file while it is
+                            // waited for, and must never see it empty or half written.
+                            let aside = format!("{STATE}.new");
+                            let _ = std::fs::write(&aside, said).and_then(|()| std::fs::rename(&aside, STATE));
                         }
                         // Still held: better no traffic than traffic on the wrong addresses. No
                         // /run/forkpoint-net either, so forkpoint fails the copy.
