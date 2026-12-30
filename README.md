@@ -21,6 +21,14 @@ And when a scenario goes wrong, forkpoint can find the moment it became too late
 checkpoint of the running copy after every step and starts copies of the copy from them
 ([bisect](#when-is-it-too-late-bisect)).
 
+In short:
+- **27 to 40 ms** to pause every machine of a stack, so the copy is one instant of all of them.
+- **Copies run side by side.** Each one has its own network and keeps its machines' addresses,
+  so 30 copies of a four-machine stack, 120 machines, played a crash at once in 75 s.
+- **Two workers, one storage pool.** The machines of one copy can sit on different hosts, and a
+  machine can move between them while its scenario runs.
+- **Bisect** finds the last step after which a failing scenario could still have been saved.
+
 Every number below was measured with the final code, on virtax 0.1.26, on a cluster of two
 workers: two GCP `n2-standard-8` (8 vCPU, 32 GB each, with nested virtualization), a small control
 node, and one NVMe-oF storage pool that both workers reach ([deploy/cluster](deploy/cluster)). *One worker* means every copy ran on
