@@ -1,46 +1,46 @@
 {
   "stack": {
     "stack": "jobs",
-    "range": "10.96.194.0/24",
-    "network": "net_907d116a5b3e4c1c10ed",
-    "up_ms": 14888,
-    "paused_ms": 40,
-    "captured_ms": 6568,
+    "range": "10.96.250.0/24",
+    "network": "net_01b41872931fc4573653",
+    "up_ms": 13670,
+    "paused_ms": 36,
+    "captured_ms": 6497,
     "guest_service": true,
     "placed_on": "",
     "machines": [
       {
         "name": "db",
-        "address": "10.96.194.10",
-        "point": "pnt_0487875bf380e7340592",
-        "disk": "dsk_1ee167d6e1343f7ec55c",
-        "machine": "mch_5c9feb6afd76244633bc"
+        "address": "10.96.250.10",
+        "point": "pnt_a8289dbbb6bae4c41f83",
+        "disk": "dsk_140b3988810759cb8b5b",
+        "machine": "mch_888591b42e00bbe429cf"
       },
       {
         "name": "sink",
-        "address": "10.96.194.11",
-        "point": "pnt_2c4774401e9121d3db59",
-        "disk": "dsk_6800d4e25d88f309adb6",
-        "machine": "mch_2fc7cc5fbe0c01ed6fd8"
+        "address": "10.96.250.11",
+        "point": "pnt_9109336c32af49ec4b62",
+        "disk": "dsk_0e08826bf30cbe128e50",
+        "machine": "mch_0010baadf80b777e874b"
       },
       {
         "name": "w1",
-        "address": "10.96.194.12",
-        "point": "pnt_90504928773f38b405ea",
-        "disk": "dsk_b0fc29d7a7cb985978e5",
-        "machine": "mch_89350047aeb3dbfe29d3"
+        "address": "10.96.250.12",
+        "point": "pnt_5191b4b55b1d18149140",
+        "disk": "dsk_4fe783a3160f2a8c2060",
+        "machine": "mch_dd61cf076d7fad461334"
       },
       {
         "name": "w2",
-        "address": "10.96.194.13",
-        "point": "pnt_edcd98d6e8c7aaa9dbc1",
-        "disk": "dsk_6441d1242e9d78b7649a",
-        "machine": "mch_ad8066be3cbb1c436cb2"
+        "address": "10.96.250.13",
+        "point": "pnt_d34f7a1f76db8afd8260",
+        "disk": "dsk_1ca8b0eb9ee3a7259b54",
+        "machine": "mch_02655bfc97561cc986bf"
       }
     ]
   },
   "parallel": 17,
-  "wall_ms": 87042,
+  "wall_ms": 89008,
   "table": "paid|.after.paid\npaid twice at wake|.before.extra\npaid twice since|.after.extra - .before.extra\nrefused repeats|.after.refused\nleft|.after.left\ndb answers|.after.db",
   "scenarios": [
     {
@@ -59,47 +59,47 @@
         "w1": "worker-0",
         "w2": "worker-0"
       },
-      "copies_running_ms": 3839,
+      "copies_running_ms": 1768,
       "translated_in_guest_ms": [
+        93,
         161,
-        174,
-        560,
-        504
+        181,
+        103
       ],
       "translated_from_outside": [],
-      "remapped_ms": 5336,
-      "copy_ready_ms": 12592,
-      "first_progress_ms": 2062,
-      "settled_ms": 24251,
-      "total_ms": 51208,
+      "remapped_ms": 3178,
+      "copy_ready_ms": 8379,
+      "first_progress_ms": 2423,
+      "settled_ms": 24394,
+      "total_ms": 50940,
       "reports": {
         "answered": 23,
         "missed": 0
       },
       "before": {
-        "paid": 352,
-        "paid_twice": 10,
-        "extra": 13,
+        "paid": 380,
+        "paid_twice": 2,
+        "extra": 2,
         "refused": 0,
-        "left": 1165,
+        "left": 1144,
         "db": true,
         "progress": [
-          352,
-          13,
+          380,
+          2,
           0,
-          1165
+          1144
         ]
       },
       "after": {
         "paid": 1500,
-        "paid_twice": 10,
-        "extra": 13,
+        "paid_twice": 2,
+        "extra": 2,
         "refused": 0,
         "left": 0,
         "db": true,
         "progress": [
           1500,
-          13,
+          2,
           0,
           0
         ]
@@ -122,47 +122,47 @@
         "w1": "worker-0",
         "w2": "worker-0"
       },
-      "copies_running_ms": 9352,
+      "copies_running_ms": 8823,
       "translated_in_guest_ms": [
-        232,
-        212,
-        1169,
-        1765
+        1403,
+        1260,
+        1483,
+        114
       ],
       "translated_from_outside": [],
-      "remapped_ms": 9726,
-      "copy_ready_ms": 12627,
-      "first_progress_ms": 2248,
-      "settled_ms": 25909,
-      "total_ms": 60198,
+      "remapped_ms": 10176,
+      "copy_ready_ms": 14646,
+      "first_progress_ms": 2267,
+      "settled_ms": 25588,
+      "total_ms": 61052,
       "reports": {
-        "answered": 25,
+        "answered": 24,
         "missed": 0
       },
       "before": {
-        "paid": 281,
-        "paid_twice": 0,
-        "extra": 0,
+        "paid": 292,
+        "paid_twice": 9,
+        "extra": 9,
         "refused": 0,
-        "left": 1239,
+        "left": 1222,
         "db": true,
         "progress": [
-          281,
+          292,
+          9,
           0,
-          0,
-          1239
+          1222
         ]
       },
       "after": {
         "paid": 1500,
-        "paid_twice": 4,
-        "extra": 4,
+        "paid_twice": 16,
+        "extra": 16,
         "refused": 0,
         "left": 0,
         "db": true,
         "progress": [
           1500,
-          4,
+          16,
           0,
           0
         ]
@@ -185,48 +185,48 @@
         "w1": "worker-0",
         "w2": "worker-0"
       },
-      "copies_running_ms": 52742,
+      "copies_running_ms": 55595,
       "translated_in_guest_ms": [
-        161,
-        295,
-        141,
-        237
+        133,
+        130,
+        270,
+        145
       ],
       "translated_from_outside": [],
-      "remapped_ms": 53102,
-      "copy_ready_ms": 54532,
-      "first_progress_ms": 1357,
-      "settled_ms": 11860,
-      "total_ms": 86017,
+      "remapped_ms": 55738,
+      "copy_ready_ms": 56797,
+      "first_progress_ms": 1367,
+      "settled_ms": 11910,
+      "total_ms": 88134,
       "reports": {
         "answered": 20,
         "missed": 0
       },
       "before": {
-        "paid": 259,
-        "paid_twice": 6,
-        "extra": 6,
+        "paid": 227,
+        "paid_twice": 9,
+        "extra": 9,
         "refused": 0,
-        "left": 1248,
+        "left": 1284,
         "db": true,
         "progress": [
-          259,
-          6,
+          227,
+          9,
           0,
-          1248
+          1284
         ]
       },
       "after": {
         "paid": 1500,
-        "paid_twice": 6,
-        "extra": 6,
-        "refused": 3,
+        "paid_twice": 9,
+        "extra": 9,
+        "refused": 7,
         "left": 0,
         "db": true,
         "progress": [
           1500,
-          6,
-          3,
+          9,
+          7,
           0
         ]
       },
@@ -248,48 +248,48 @@
         "w1": "worker-0",
         "w2": "worker-0"
       },
-      "copies_running_ms": 53857,
+      "copies_running_ms": 54633,
       "translated_in_guest_ms": [
-        241,
-        179,
-        268,
-        143
+        159,
+        199,
+        284,
+        173
       ],
       "translated_from_outside": [],
-      "remapped_ms": 54047,
-      "copy_ready_ms": 54994,
-      "first_progress_ms": 1359,
-      "settled_ms": 11866,
-      "total_ms": 86207,
+      "remapped_ms": 54892,
+      "copy_ready_ms": 55877,
+      "first_progress_ms": 1328,
+      "settled_ms": 11815,
+      "total_ms": 87216,
       "reports": {
         "answered": 20,
         "missed": 0
       },
       "before": {
-        "paid": 240,
-        "paid_twice": 7,
-        "extra": 7,
+        "paid": 235,
+        "paid_twice": 9,
+        "extra": 9,
         "refused": 0,
-        "left": 1269,
+        "left": 1276,
         "db": true,
         "progress": [
-          240,
-          7,
+          235,
+          9,
           0,
-          1269
+          1276
         ]
       },
       "after": {
         "paid": 1500,
-        "paid_twice": 7,
-        "extra": 7,
-        "refused": 10,
+        "paid_twice": 9,
+        "extra": 9,
+        "refused": 9,
         "left": 0,
         "db": true,
         "progress": [
           1500,
-          7,
-          10,
+          9,
+          9,
           0
         ]
       },
@@ -311,47 +311,47 @@
         "w1": "worker-0",
         "w2": "worker-0"
       },
-      "copies_running_ms": 8869,
+      "copies_running_ms": 11178,
       "translated_in_guest_ms": [
-        1193,
-        220,
-        815,
-        1329
+        842,
+        1650,
+        1587,
+        245
       ],
       "translated_from_outside": [],
-      "remapped_ms": 9399,
-      "copy_ready_ms": 13377,
-      "first_progress_ms": 2646,
-      "settled_ms": 22073,
-      "total_ms": 58025,
+      "remapped_ms": 12772,
+      "copy_ready_ms": 15739,
+      "first_progress_ms": 1932,
+      "settled_ms": 22178,
+      "total_ms": 58902,
       "reports": {
-        "answered": 22,
+        "answered": 21,
         "missed": 0
       },
       "before": {
-        "paid": 289,
-        "paid_twice": 6,
-        "extra": 6,
+        "paid": 269,
+        "paid_twice": 8,
+        "extra": 8,
         "refused": 0,
-        "left": 1223,
+        "left": 1241,
         "db": true,
         "progress": [
-          289,
-          6,
+          269,
+          8,
           0,
-          1223
+          1241
         ]
       },
       "after": {
         "paid": 1500,
-        "paid_twice": 6,
-        "extra": 6,
+        "paid_twice": 12,
+        "extra": 12,
         "refused": 0,
         "left": 0,
         "db": true,
         "progress": [
           1500,
-          6,
+          12,
           0,
           0
         ]
@@ -374,47 +374,47 @@
         "w1": "worker-0",
         "w2": "worker-0"
       },
-      "copies_running_ms": 8393,
+      "copies_running_ms": 10126,
       "translated_in_guest_ms": [
-        474,
-        379,
-        1038,
-        630
+        349,
+        2556,
+        441,
+        594
       ],
       "translated_from_outside": [],
-      "remapped_ms": 8925,
-      "copy_ready_ms": 12243,
-      "first_progress_ms": 2345,
-      "settled_ms": 22361,
-      "total_ms": 57596,
+      "remapped_ms": 10719,
+      "copy_ready_ms": 15407,
+      "first_progress_ms": 3095,
+      "settled_ms": 22446,
+      "total_ms": 59044,
       "reports": {
-        "answered": 23,
+        "answered": 22,
         "missed": 0
       },
       "before": {
-        "paid": 263,
-        "paid_twice": 7,
-        "extra": 7,
+        "paid": 298,
+        "paid_twice": 8,
+        "extra": 8,
         "refused": 0,
-        "left": 1256,
+        "left": 1210,
         "db": true,
         "progress": [
-          263,
-          7,
+          298,
+          8,
           0,
-          1256
+          1210
         ]
       },
       "after": {
         "paid": 1500,
-        "paid_twice": 10,
-        "extra": 10,
+        "paid_twice": 13,
+        "extra": 13,
         "refused": 0,
         "left": 0,
         "db": true,
         "progress": [
           1500,
-          10,
+          13,
           0,
           0
         ]
@@ -437,47 +437,47 @@
         "w1": "?",
         "w2": "worker-0"
       },
-      "copies_running_ms": 7979,
+      "copies_running_ms": 9591,
       "translated_in_guest_ms": [
-        297,
-        1134,
-        1013,
-        246
+        405,
+        1527,
+        1629,
+        1994
       ],
       "translated_from_outside": [],
-      "remapped_ms": 9083,
-      "copy_ready_ms": 12698,
-      "first_progress_ms": 1868,
-      "settled_ms": 41584,
-      "total_ms": 68543,
+      "remapped_ms": 11018,
+      "copy_ready_ms": 14239,
+      "first_progress_ms": 1695,
+      "settled_ms": 41921,
+      "total_ms": 69448,
       "reports": {
-        "answered": 37,
+        "answered": 38,
         "missed": 0
       },
       "before": {
-        "paid": 303,
-        "paid_twice": 4,
-        "extra": 4,
+        "paid": 277,
+        "paid_twice": 8,
+        "extra": 8,
         "refused": 0,
-        "left": 1213,
+        "left": 1238,
         "db": true,
         "progress": [
-          303,
-          4,
+          277,
+          8,
           0,
-          1213
+          1238
         ]
       },
       "after": {
         "paid": 1500,
-        "paid_twice": 4,
-        "extra": 4,
+        "paid_twice": 8,
+        "extra": 8,
         "refused": 0,
         "left": 0,
         "db": true,
         "progress": [
           1500,
-          4,
+          8,
           0,
           0
         ]
@@ -500,47 +500,47 @@
         "w1": "worker-0",
         "w2": "worker-0"
       },
-      "copies_running_ms": 8252,
+      "copies_running_ms": 8922,
       "translated_in_guest_ms": [
-        1090,
-        522,
-        541,
-        1418
+        276,
+        139,
+        1206,
+        793
       ],
       "translated_from_outside": [],
-      "remapped_ms": 9301,
-      "copy_ready_ms": 13190,
-      "first_progress_ms": 2809,
-      "settled_ms": 20437,
-      "total_ms": 57618,
+      "remapped_ms": 9909,
+      "copy_ready_ms": 12445,
+      "first_progress_ms": 2671,
+      "settled_ms": 22545,
+      "total_ms": 58976,
       "reports": {
         "answered": 21,
         "missed": 0
       },
       "before": {
-        "paid": 295,
-        "paid_twice": 1,
-        "extra": 1,
+        "paid": 244,
+        "paid_twice": 9,
+        "extra": 9,
         "refused": 0,
-        "left": 1226,
+        "left": 1278,
         "db": true,
         "progress": [
-          295,
-          1,
+          244,
+          9,
           0,
-          1226
+          1278
         ]
       },
       "after": {
         "paid": 1500,
-        "paid_twice": 3,
-        "extra": 3,
+        "paid_twice": 15,
+        "extra": 15,
         "refused": 0,
         "left": 0,
         "db": true,
         "progress": [
           1500,
-          3,
+          15,
           0,
           0
         ]
@@ -563,47 +563,47 @@
         "w1": "worker-0",
         "w2": "worker-0"
       },
-      "copies_running_ms": 3839,
+      "copies_running_ms": 2260,
       "translated_in_guest_ms": [
-        132,
-        148,
-        198,
-        353
+        111,
+        120,
+        292,
+        212
       ],
       "translated_from_outside": [],
-      "remapped_ms": 5427,
-      "copy_ready_ms": 11113,
-      "first_progress_ms": 2283,
-      "settled_ms": 23635,
-      "total_ms": 50039,
+      "remapped_ms": 3354,
+      "copy_ready_ms": 9191,
+      "first_progress_ms": 2261,
+      "settled_ms": 23723,
+      "total_ms": 50968,
       "reports": {
         "answered": 23,
         "missed": 0
       },
       "before": {
-        "paid": 386,
-        "paid_twice": 4,
-        "extra": 4,
+        "paid": 409,
+        "paid_twice": 1,
+        "extra": 1,
         "refused": 0,
-        "left": 1132,
-        "db": true,
+        "left": null,
+        "db": false,
         "progress": [
-          386,
-          4,
+          409,
+          1,
           0,
-          1132
+          null
         ]
       },
       "after": {
         "paid": 1500,
-        "paid_twice": 4,
-        "extra": 4,
+        "paid_twice": 1,
+        "extra": 1,
         "refused": 0,
         "left": 0,
         "db": true,
         "progress": [
           1500,
-          4,
+          1,
           0,
           0
         ]
@@ -626,35 +626,35 @@
         "w1": "worker-0",
         "w2": "worker-0"
       },
-      "copies_running_ms": 4483,
+      "copies_running_ms": 3723,
       "translated_in_guest_ms": [
-        488,
-        285,
-        196,
-        354
+        316,
+        214,
+        1322,
+        493
       ],
       "translated_from_outside": [],
-      "remapped_ms": 6636,
-      "copy_ready_ms": 10521,
-      "first_progress_ms": 1909,
-      "settled_ms": 25561,
-      "total_ms": 51940,
+      "remapped_ms": 5149,
+      "copy_ready_ms": 10683,
+      "first_progress_ms": 2371,
+      "settled_ms": 25521,
+      "total_ms": 52823,
       "reports": {
-        "answered": 25,
+        "answered": 24,
         "missed": 0
       },
       "before": {
-        "paid": 329,
+        "paid": 291,
         "paid_twice": 8,
         "extra": 8,
         "refused": 0,
-        "left": 1188,
+        "left": 1230,
         "db": true,
         "progress": [
-          329,
+          291,
           8,
           0,
-          1188
+          1230
         ]
       },
       "after": {
@@ -689,47 +689,47 @@
         "w1": "worker-0",
         "w2": "worker-0"
       },
-      "copies_running_ms": 4484,
+      "copies_running_ms": 3232,
       "translated_in_guest_ms": [
-        184,
-        474,
-        188,
-        335
+        103,
+        468,
+        115,
+        440
       ],
       "translated_from_outside": [],
-      "remapped_ms": 5912,
-      "copy_ready_ms": 10562,
-      "first_progress_ms": 2390,
-      "settled_ms": 24879,
-      "total_ms": 51917,
+      "remapped_ms": 4413,
+      "copy_ready_ms": 12629,
+      "first_progress_ms": 1720,
+      "settled_ms": 24377,
+      "total_ms": 53494,
       "reports": {
-        "answered": 23,
+        "answered": 24,
         "missed": 0
       },
       "before": {
-        "paid": 317,
-        "paid_twice": 6,
-        "extra": 6,
+        "paid": 309,
+        "paid_twice": 8,
+        "extra": 8,
         "refused": 0,
-        "left": 1190,
+        "left": 1207,
         "db": true,
         "progress": [
-          317,
-          6,
+          309,
+          8,
           0,
-          1190
+          1207
         ]
       },
       "after": {
         "paid": 1500,
-        "paid_twice": 6,
-        "extra": 6,
+        "paid_twice": 8,
+        "extra": 8,
         "refused": 0,
         "left": 0,
         "db": true,
         "progress": [
           1500,
-          6,
+          8,
           0,
           0
         ]
@@ -752,47 +752,47 @@
         "w1": "worker-0",
         "w2": "worker-0"
       },
-      "copies_running_ms": 7031,
+      "copies_running_ms": 5990,
       "translated_in_guest_ms": [
-        315,
-        1931,
-        1313,
-        1138
+        303,
+        1086,
+        559,
+        441
       ],
       "translated_from_outside": [],
-      "remapped_ms": 8068,
-      "copy_ready_ms": 12871,
-      "first_progress_ms": 1887,
-      "settled_ms": 23779,
-      "total_ms": 54776,
+      "remapped_ms": 7140,
+      "copy_ready_ms": 12736,
+      "first_progress_ms": 1957,
+      "settled_ms": 22734,
+      "total_ms": 53477,
       "reports": {
         "answered": 23,
         "missed": 0
       },
       "before": {
-        "paid": 268,
-        "paid_twice": 3,
-        "extra": 3,
+        "paid": 323,
+        "paid_twice": 7,
+        "extra": 7,
         "refused": 0,
-        "left": 1258,
+        "left": 1198,
         "db": true,
         "progress": [
-          268,
-          3,
+          323,
+          7,
           0,
-          1258
+          1198
         ]
       },
       "after": {
         "paid": 1500,
-        "paid_twice": 3,
-        "extra": 3,
+        "paid_twice": 7,
+        "extra": 7,
         "refused": 0,
         "left": 0,
         "db": true,
         "progress": [
           1500,
-          3,
+          7,
           0,
           0
         ]
@@ -815,47 +815,47 @@
         "w1": "worker-0",
         "w2": "worker-0"
       },
-      "copies_running_ms": 4447,
+      "copies_running_ms": 6662,
       "translated_in_guest_ms": [
-        426,
-        547,
-        218,
-        304
+        176,
+        856,
+        630,
+        225
       ],
       "translated_from_outside": [],
-      "remapped_ms": 6059,
-      "copy_ready_ms": 9431,
-      "first_progress_ms": 2388,
-      "settled_ms": 24452,
-      "total_ms": 53012,
+      "remapped_ms": 7748,
+      "copy_ready_ms": 13333,
+      "first_progress_ms": 2144,
+      "settled_ms": 22737,
+      "total_ms": 54961,
       "reports": {
-        "answered": 23,
+        "answered": 22,
         "missed": 0
       },
       "before": {
-        "paid": 288,
-        "paid_twice": 7,
-        "extra": 7,
+        "paid": 367,
+        "paid_twice": 0,
+        "extra": 0,
         "refused": 0,
-        "left": null,
-        "db": false,
+        "left": 1147,
+        "db": true,
         "progress": [
-          288,
-          7,
+          367,
           0,
-          null
+          0,
+          1147
         ]
       },
       "after": {
         "paid": 1500,
-        "paid_twice": 16,
-        "extra": 16,
+        "paid_twice": 9,
+        "extra": 9,
         "refused": 0,
         "left": 0,
         "db": true,
         "progress": [
           1500,
-          16,
+          9,
           0,
           0
         ]
@@ -878,47 +878,47 @@
         "w1": "worker-0",
         "w2": "worker-0"
       },
-      "copies_running_ms": 8136,
+      "copies_running_ms": 7507,
       "translated_in_guest_ms": [
-        502,
-        689,
-        433,
-        497
+        473,
+        1181,
+        707,
+        321
       ],
       "translated_from_outside": [],
-      "remapped_ms": 8594,
-      "copy_ready_ms": 12240,
-      "first_progress_ms": 2114,
-      "settled_ms": 22241,
-      "total_ms": 54714,
+      "remapped_ms": 9001,
+      "copy_ready_ms": 13652,
+      "first_progress_ms": 2108,
+      "settled_ms": 22338,
+      "total_ms": 56730,
       "reports": {
         "answered": 22,
         "missed": 0
       },
       "before": {
-        "paid": 383,
-        "paid_twice": 4,
-        "extra": 4,
+        "paid": 327,
+        "paid_twice": 2,
+        "extra": 2,
         "refused": 0,
-        "left": 1150,
+        "left": 1192,
         "db": true,
         "progress": [
-          383,
-          4,
+          327,
+          2,
           0,
-          1150
+          1192
         ]
       },
       "after": {
         "paid": 1500,
-        "paid_twice": 4,
-        "extra": 4,
+        "paid_twice": 12,
+        "extra": 12,
         "refused": 0,
         "left": 0,
         "db": true,
         "progress": [
           1500,
-          4,
+          12,
           0,
           0
         ]
@@ -941,35 +941,35 @@
         "w1": "worker-0",
         "w2": "worker-0"
       },
-      "copies_running_ms": 7786,
+      "copies_running_ms": 8037,
       "translated_in_guest_ms": [
-        135,
-        265,
-        404,
-        1172
+        288,
+        950,
+        214,
+        1250
       ],
       "translated_from_outside": [],
-      "remapped_ms": 8422,
-      "copy_ready_ms": 13090,
-      "first_progress_ms": 2503,
-      "settled_ms": 23925,
-      "total_ms": 57070,
+      "remapped_ms": 9738,
+      "copy_ready_ms": 14849,
+      "first_progress_ms": 2785,
+      "settled_ms": 23770,
+      "total_ms": 59253,
       "reports": {
         "answered": 23,
         "missed": 0
       },
       "before": {
-        "paid": 252,
+        "paid": 301,
         "paid_twice": 3,
         "extra": 3,
         "refused": 0,
-        "left": 1256,
+        "left": 1222,
         "db": true,
         "progress": [
-          252,
+          301,
           3,
           0,
-          1256
+          1222
         ]
       },
       "after": {
@@ -1004,47 +1004,47 @@
         "w1": "worker-0",
         "w2": "worker-0"
       },
-      "copies_running_ms": 8186,
+      "copies_running_ms": 5897,
       "translated_in_guest_ms": [
-        834,
-        751,
-        261,
-        873
+        483,
+        203,
+        184,
+        247
       ],
       "translated_from_outside": [],
-      "remapped_ms": 8971,
-      "copy_ready_ms": 12238,
-      "first_progress_ms": 2134,
-      "settled_ms": 22538,
-      "total_ms": 56900,
+      "remapped_ms": 7432,
+      "copy_ready_ms": 12803,
+      "first_progress_ms": 2475,
+      "settled_ms": 21847,
+      "total_ms": 57031,
       "reports": {
         "answered": 22,
         "missed": 0
       },
       "before": {
-        "paid": 272,
-        "paid_twice": 5,
-        "extra": 5,
+        "paid": 284,
+        "paid_twice": 9,
+        "extra": 14,
         "refused": 0,
-        "left": 1239,
+        "left": 1244,
         "db": true,
         "progress": [
-          272,
-          5,
+          284,
+          14,
           0,
-          1239
+          1244
         ]
       },
       "after": {
         "paid": 1500,
-        "paid_twice": 9,
-        "extra": 9,
+        "paid_twice": 16,
+        "extra": 21,
         "refused": 0,
         "left": 0,
         "db": true,
         "progress": [
           1500,
-          9,
+          21,
           0,
           0
         ]
@@ -1067,47 +1067,47 @@
         "w1": "worker-0",
         "w2": "worker-0"
       },
-      "copies_running_ms": 8162,
+      "copies_running_ms": 7163,
       "translated_in_guest_ms": [
-        478,
-        901,
-        788,
-        445
+        254,
+        321,
+        2828,
+        451
       ],
       "translated_from_outside": [],
-      "remapped_ms": 9587,
-      "copy_ready_ms": 12870,
-      "first_progress_ms": 2946,
-      "settled_ms": 21762,
-      "total_ms": 57259,
+      "remapped_ms": 9490,
+      "copy_ready_ms": 13772,
+      "first_progress_ms": 2506,
+      "settled_ms": 21550,
+      "total_ms": 58036,
       "reports": {
         "answered": 21,
         "missed": 0
       },
       "before": {
-        "paid": 238,
-        "paid_twice": 3,
-        "extra": 3,
+        "paid": 331,
+        "paid_twice": 8,
+        "extra": 8,
         "refused": 0,
-        "left": 1274,
+        "left": 1183,
         "db": true,
         "progress": [
-          238,
-          3,
+          331,
+          8,
           0,
-          1274
+          1183
         ]
       },
       "after": {
         "paid": 1500,
-        "paid_twice": 8,
-        "extra": 8,
+        "paid_twice": 18,
+        "extra": 18,
         "refused": 0,
         "left": 0,
         "db": true,
         "progress": [
           1500,
-          8,
+          18,
           0,
           0
         ]

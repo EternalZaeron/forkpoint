@@ -1,32 +1,32 @@
 {
   "stack": {
     "stack": "pair",
-    "range": "10.96.5.0/24",
-    "network": "net_8f5f656875dc9f840d5a",
-    "up_ms": 4881,
-    "paused_ms": 31,
-    "captured_ms": 2775,
+    "range": "10.96.141.0/24",
+    "network": "net_8cfb22a9c761ab20d170",
+    "up_ms": 4299,
+    "paused_ms": 26,
+    "captured_ms": 2827,
     "guest_service": true,
     "placed_on": "",
     "machines": [
       {
         "name": "srv",
-        "address": "10.96.5.10",
-        "point": "pnt_e9216344ab4a40c67516",
-        "disk": "dsk_87f48bc9c6be2c2b016a",
-        "machine": "mch_fe325921a1dd0d00f10a"
+        "address": "10.96.141.10",
+        "point": "pnt_60d5a3dce6c46b6aa925",
+        "disk": "dsk_28d054c60cb5185596f4",
+        "machine": "mch_260e9a691253a64fdc7d"
       },
       {
         "name": "cli",
-        "address": "10.96.5.11",
-        "point": "pnt_9403d15be3aed4acdbb5",
-        "disk": "dsk_c438b22427e79d811e85",
-        "machine": "mch_18d472b2cfe72cebf5dc"
+        "address": "10.96.141.11",
+        "point": "pnt_c6a7b6a62ef80d1b4523",
+        "disk": "dsk_5cdc549ec94ac287ec25",
+        "machine": "mch_c0ee158936981d91fa1d"
       }
     ]
   },
   "parallel": 7,
-  "wall_ms": 17066,
+  "wall_ms": 17102,
   "table": "lines|.after.lines\nclosed|.after.closed\ninternet|.after.internet\nsrv connections|.after.srv_by_old_address.ever",
   "scenarios": [
     {
@@ -41,17 +41,17 @@
         "srv": "worker-1",
         "cli": "worker-0"
       },
-      "copies_running_ms": 724,
+      "copies_running_ms": 782,
       "translated_in_guest_ms": [
-        124,
-        116
+        159,
+        104
       ],
       "translated_from_outside": [],
-      "remapped_ms": 901,
-      "copy_ready_ms": 1012,
+      "remapped_ms": 911,
+      "copy_ready_ms": 1145,
       "first_progress_ms": null,
       "settled_ms": 1579,
-      "total_ms": 16755,
+      "total_ms": 16800,
       "reports": {
         "answered": 1,
         "missed": 0
@@ -61,11 +61,15 @@
         "marks": {},
         "gaps": [
           [
-            1798554593926,
-            537
+            1798687021547,
+            642
+          ],
+          [
+            1798687022165,
+            114
           ]
         ],
-        "connection": "10.96.5.11:38740 10.96.5.10:9000",
+        "connection": "10.96.141.11:55608 10.96.141.10:9000",
         "closed": false,
         "error": null,
         "srv_by_name": {
@@ -85,32 +89,36 @@
         "marks": {
           "a": {
             "lines": 69,
-            "at": 1798554595925
+            "at": 1798687023552
           },
           "cut": {
             "lines": 90,
-            "at": 1798554598052
+            "at": 1798687025669
           },
           "b": {
             "lines": 90,
-            "at": 1798554600082
+            "at": 1798687027699
           },
           "end": {
             "lines": 313,
-            "at": 1798554608223
+            "at": 1798687035817
           }
         },
         "gaps": [
           [
-            1798554593926,
-            537
+            1798687021547,
+            642
           ],
           [
-            1798554600219,
-            3251
+            1798687022165,
+            114
+          ],
+          [
+            1798687027808,
+            3216
           ]
         ],
-        "connection": "10.96.5.11:38740 10.96.5.10:9000",
+        "connection": "10.96.141.11:55608 10.96.141.10:9000",
         "closed": false,
         "error": null,
         "srv_by_name": {
@@ -139,31 +147,31 @@
         "srv": "worker-0",
         "cli": "worker-1"
       },
-      "copies_running_ms": 433,
+      "copies_running_ms": 976,
       "translated_in_guest_ms": [
-        101,
-        89
+        94,
+        94
       ],
       "translated_from_outside": [],
-      "remapped_ms": 537,
-      "copy_ready_ms": 716,
+      "remapped_ms": 1153,
+      "copy_ready_ms": 1278,
       "first_progress_ms": null,
-      "settled_ms": 1577,
-      "total_ms": 6208,
+      "settled_ms": 1578,
+      "total_ms": 6691,
       "reports": {
         "answered": 1,
         "missed": 0
       },
       "before": {
-        "lines": 67,
+        "lines": 70,
         "marks": {},
         "gaps": [
           [
-            1798554593601,
-            398
+            1798687021732,
+            471
           ]
         ],
-        "connection": "10.96.5.11:38740 10.96.5.10:9000",
+        "connection": "10.96.141.11:55608 10.96.141.10:9000",
         "closed": false,
         "error": null,
         "srv_by_name": {
@@ -179,24 +187,24 @@
         "progress": 0
       },
       "after": {
-        "lines": 140,
+        "lines": 142,
         "marks": {
           "a": {
-            "lines": 68,
-            "at": 1798554595656
+            "lines": 71,
+            "at": 1798687023660
           },
           "end": {
-            "lines": 109,
-            "at": 1798554597687
+            "lines": 111,
+            "at": 1798687025693
           }
         },
         "gaps": [
           [
-            1798554593601,
-            398
+            1798687021732,
+            471
           ]
         ],
-        "connection": "10.96.5.11:38740 10.96.5.10:9000",
+        "connection": "10.96.141.11:55608 10.96.141.10:9000",
         "closed": false,
         "error": null,
         "srv_by_name": {
@@ -225,31 +233,35 @@
         "srv": "?",
         "cli": "worker-0"
       },
-      "copies_running_ms": 717,
+      "copies_running_ms": 698,
       "translated_in_guest_ms": [
-        113,
-        106
+        77,
+        90
       ],
       "translated_from_outside": [],
-      "remapped_ms": 816,
-      "copy_ready_ms": 953,
+      "remapped_ms": 840,
+      "copy_ready_ms": 1127,
       "first_progress_ms": null,
-      "settled_ms": 1580,
-      "total_ms": 9620,
+      "settled_ms": 1579,
+      "total_ms": 9747,
       "reports": {
         "answered": 1,
         "missed": 0
       },
       "before": {
-        "lines": 68,
+        "lines": 69,
         "marks": {},
         "gaps": [
           [
-            1798554593901,
-            418
+            1798687021602,
+            552
+          ],
+          [
+            1798687022170,
+            127
           ]
         ],
-        "connection": "10.96.5.11:38740 10.96.5.10:9000",
+        "connection": "10.96.141.11:55608 10.96.141.10:9000",
         "closed": false,
         "error": null,
         "srv_by_name": {
@@ -265,32 +277,36 @@
         "progress": 0
       },
       "after": {
-        "lines": 110,
+        "lines": 111,
         "marks": {
           "a": {
-            "lines": 69,
-            "at": 1798554595903
+            "lines": 70,
+            "at": 1798687023550
           },
           "b": {
-            "lines": 109,
-            "at": 1798554597934
+            "lines": 110,
+            "at": 1798687025584
           },
           "killed": {
-            "lines": 110,
-            "at": 1798554599080
+            "lines": 111,
+            "at": 1798687026744
           },
           "end": {
-            "lines": 110,
-            "at": 1798554601111
+            "lines": 111,
+            "at": 1798687028774
           }
         },
         "gaps": [
           [
-            1798554593901,
-            418
+            1798687021602,
+            552
+          ],
+          [
+            1798687022170,
+            127
           ]
         ],
-        "connection": "10.96.5.11:38740 10.96.5.10:9000",
+        "connection": "10.96.141.11:55608 10.96.141.10:9000",
         "closed": false,
         "error": null,
         "srv_by_name": null,
@@ -313,35 +329,35 @@
         "srv": "worker-0",
         "cli": "worker-1"
       },
-      "copies_running_ms": 610,
+      "copies_running_ms": 839,
       "translated_in_guest_ms": [
-        107,
-        115
+        82,
+        117
       ],
       "translated_from_outside": [],
-      "remapped_ms": 731,
-      "copy_ready_ms": 871,
+      "remapped_ms": 948,
+      "copy_ready_ms": 1170,
       "first_progress_ms": null,
-      "settled_ms": 1577,
-      "total_ms": 10441,
+      "settled_ms": 1576,
+      "total_ms": 10706,
       "reports": {
         "answered": 1,
         "missed": 0
       },
       "before": {
-        "lines": 67,
+        "lines": 71,
         "marks": {},
         "gaps": [
           [
-            1798554593814,
-            478
+            1798687021629,
+            450
           ],
           [
-            1798554594384,
-            108
+            1798687022166,
+            122
           ]
         ],
-        "connection": "10.96.5.11:38740 10.96.5.10:9000",
+        "connection": "10.96.141.11:55608 10.96.141.10:9000",
         "closed": false,
         "error": null,
         "srv_by_name": {
@@ -357,40 +373,40 @@
         "progress": 0
       },
       "after": {
-        "lines": 159,
+        "lines": 163,
         "marks": {
           "a": {
-            "lines": 67,
-            "at": 1798554595779
+            "lines": 71,
+            "at": 1798687023577
           },
           "paused": {
-            "lines": 68,
-            "at": 1798554596837
+            "lines": 72,
+            "at": 1798687024639
           },
           "b": {
-            "lines": 68,
-            "at": 1798554598867
+            "lines": 72,
+            "at": 1798687026669
           },
           "end": {
-            "lines": 128,
-            "at": 1798554601923
+            "lines": 132,
+            "at": 1798687029727
           }
         },
         "gaps": [
           [
-            1798554593814,
-            478
+            1798687021629,
+            450
           ],
           [
-            1798554594384,
-            108
+            1798687022166,
+            122
           ],
           [
-            1798554598917,
-            3136
+            1798687026732,
+            3139
           ]
         ],
-        "connection": "10.96.5.11:38740 10.96.5.10:9000",
+        "connection": "10.96.141.11:55608 10.96.141.10:9000",
         "closed": false,
         "error": null,
         "srv_by_name": {
@@ -419,35 +435,35 @@
         "srv": "worker-0",
         "cli": "worker-1"
       },
-      "copies_running_ms": 852,
+      "copies_running_ms": 996,
       "translated_in_guest_ms": [
-        151,
-        113
+        113,
+        96
       ],
       "translated_from_outside": [],
-      "remapped_ms": 1032,
-      "copy_ready_ms": 1137,
+      "remapped_ms": 1149,
+      "copy_ready_ms": 1260,
       "first_progress_ms": null,
-      "settled_ms": 1578,
-      "total_ms": 6597,
+      "settled_ms": 1580,
+      "total_ms": 6696,
       "reports": {
         "answered": 1,
         "missed": 0
       },
       "before": {
-        "lines": 68,
+        "lines": 67,
         "marks": {},
         "gaps": [
           [
-            1798554594086,
-            542
+            1798687021731,
+            556
           ],
           [
-            1798554594603,
-            95
+            1798687022261,
+            110
           ]
         ],
-        "connection": "10.96.5.11:38740 10.96.5.10:9000",
+        "connection": "10.96.141.11:55608 10.96.141.10:9000",
         "closed": false,
         "error": null,
         "srv_by_name": {
@@ -463,28 +479,28 @@
         "progress": 0
       },
       "after": {
-        "lines": 140,
+        "lines": 139,
         "marks": {
           "a": {
             "lines": 68,
-            "at": 1798554596061
+            "at": 1798687023695
           },
           "end": {
-            "lines": 109,
-            "at": 1798554598092
+            "lines": 108,
+            "at": 1798687025729
           }
         },
         "gaps": [
           [
-            1798554594086,
-            542
+            1798687021731,
+            556
           ],
           [
-            1798554594603,
-            95
+            1798687022261,
+            110
           ]
         ],
-        "connection": "10.96.5.11:38740 10.96.5.10:9000",
+        "connection": "10.96.141.11:55608 10.96.141.10:9000",
         "closed": false,
         "error": null,
         "srv_by_name": {
@@ -513,31 +529,35 @@
         "srv": "worker-1",
         "cli": "worker-0"
       },
-      "copies_running_ms": 866,
+      "copies_running_ms": 977,
       "translated_in_guest_ms": [
-        93,
-        126
+        81,
+        139
       ],
       "translated_from_outside": [],
-      "remapped_ms": 947,
-      "copy_ready_ms": 1057,
+      "remapped_ms": 1114,
+      "copy_ready_ms": 1234,
       "first_progress_ms": null,
-      "settled_ms": 1585,
-      "total_ms": 6547,
+      "settled_ms": 1583,
+      "total_ms": 6671,
       "reports": {
         "answered": 1,
         "missed": 0
       },
       "before": {
-        "lines": 68,
+        "lines": 67,
         "marks": {},
         "gaps": [
           [
-            1798554594215,
-            609
+            1798687021694,
+            453
+          ],
+          [
+            1798687022236,
+            92
           ]
         ],
-        "connection": "10.96.5.11:38740 10.96.5.10:9000",
+        "connection": "10.96.141.11:55608 10.96.141.10:9000",
         "closed": false,
         "error": null,
         "srv_by_name": {
@@ -553,24 +573,28 @@
         "progress": 0
       },
       "after": {
-        "lines": 141,
+        "lines": 140,
         "marks": {
           "a": {
-            "lines": 69,
-            "at": 1798554596011
+            "lines": 68,
+            "at": 1798687023669
           },
           "end": {
-            "lines": 109,
-            "at": 1798554598043
+            "lines": 108,
+            "at": 1798687025702
           }
         },
         "gaps": [
           [
-            1798554594215,
-            609
+            1798687021694,
+            453
+          ],
+          [
+            1798687022236,
+            92
           ]
         ],
-        "connection": "10.96.5.11:38740 10.96.5.10:9000",
+        "connection": "10.96.141.11:55608 10.96.141.10:9000",
         "closed": false,
         "error": null,
         "srv_by_name": {
@@ -599,31 +623,35 @@
         "srv": "worker-0",
         "cli": "worker-1"
       },
-      "copies_running_ms": 900,
+      "copies_running_ms": 1064,
       "translated_in_guest_ms": [
-        101,
-        85
+        79,
+        59
       ],
       "translated_from_outside": [],
-      "remapped_ms": 984,
-      "copy_ready_ms": 1084,
+      "remapped_ms": 1148,
+      "copy_ready_ms": 1248,
       "first_progress_ms": null,
-      "settled_ms": 1586,
-      "total_ms": 6536,
+      "settled_ms": 1579,
+      "total_ms": 6665,
       "reports": {
         "answered": 1,
         "missed": 0
       },
       "before": {
-        "lines": 66,
+        "lines": 65,
         "marks": {},
         "gaps": [
           [
-            1798554594110,
-            426
+            1798687021758,
+            392
+          ],
+          [
+            1798687022248,
+            114
           ]
         ],
-        "connection": "10.96.5.11:38740 10.96.5.10:9000",
+        "connection": "10.96.141.11:55608 10.96.141.10:9000",
         "closed": false,
         "error": null,
         "srv_by_name": {
@@ -639,24 +667,28 @@
         "progress": 0
       },
       "after": {
-        "lines": 138,
+        "lines": 137,
         "marks": {
           "a": {
             "lines": 66,
-            "at": 1798554596010
+            "at": 1798687023678
           },
           "end": {
-            "lines": 107,
-            "at": 1798554598046
+            "lines": 106,
+            "at": 1798687025714
           }
         },
         "gaps": [
           [
-            1798554594110,
-            426
+            1798687021758,
+            392
+          ],
+          [
+            1798687022248,
+            114
           ]
         ],
-        "connection": "10.96.5.11:38740 10.96.5.10:9000",
+        "connection": "10.96.141.11:55608 10.96.141.10:9000",
         "closed": false,
         "error": null,
         "srv_by_name": {
