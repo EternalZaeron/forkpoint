@@ -364,8 +364,11 @@ runners, after every change to the code: a new one-server cluster of virtax (0.1
 another version is asked for), the guest service built and installed, the control (15 checks fail, as they must on one worker, where the
 move checks do not run), the self-test (all pass), the Aave stack prepared from mainnet, and the
 15 crash scenarios, each in its own copy with no way out. On a runner of this private repository
-(2 processors, 7.7 GiB), on virtax 0.1.26, it took 18 minutes; a copy was ready in 4.2 to 25.5 s, one at a time on
-the runner's own disk, and the copies had 0 mainnet misses. The run's summary page shows every table, and its results are kept as an
+(2 processors, 7.7 GiB), on virtax 0.1.28, it took 17 minutes; a copy was ready in 2.1 to 15.1 s, one at a time on
+the runner's own disk, and the copies had 0 mainnet misses. The worker of 0.1.27 and later keeps 20 GiB of its
+disk free and holds machines' writes while it has less; the runner has some 45 GiB free, so its pool file is made
+19 GiB rather than the example's 64 GiB. With 64 GiB, the first run on 0.1.28 made two copies and then found no room
+for a third. The run's summary page shows every table, and its results are kept as an
 artifact.
 
 ## What the runs found in the setup
