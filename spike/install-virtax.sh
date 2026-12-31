@@ -32,6 +32,13 @@ chmod +x virtax-install-linux-x86_64
 ./virtax-install-linux-x86_64 init --example single-node
 sed -i -e "s/ubuntu@192\.0\.2\.10/$USER@$addr/" -e "s/192\.0\.2\.10/$addr/g" -e "s/^outside = .*/outside = \"$card\"/" \
   -e "s/^# overcommit = 2.0$/overcommit = 2.0/" cluster.toml   # 0.1.25 made 1.0 the default
+# The worker keeps 20 GiB of its disk free and holds machines' writes while it has less, so the
+# pool file is made only as large as the disk leaves past that (a runner has some 45 GiB free).
+free_gib=$(df -BG --output=avail /var/lib | tail -1 | tr -dc 0-9)
+pool_gib=$(( free_gib - 26 )); [ "$pool_gib" -gt 64 ] && pool_gib=64
+[ "$pool_gib" -ge 8 ] || { echo "only ${free_gib} GiB free: the worker keeps 20 GiB of it" >&2; exit 1; }
+sed -i "s/^size = \"64GiB\"$/size = \"${pool_gib}GiB\"/" cluster.toml
+grep -q "^size = \"${pool_gib}GiB\"$" cluster.toml && echo "pool file: ${pool_gib} GiB of ${free_gib} GiB free"
 ./virtax-install-linux-x86_64 up cluster.toml
 
 mkdir -p ~/.local/bin && tar -xzf vx-linux-x86_64.tar.gz -C ~/.local/bin vx
