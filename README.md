@@ -3,6 +3,8 @@
 **Fork a whole running stack, not just a chain: every machine of it, at one instant, with the
 connections between them still open.**
 
+**Video (2:52):** https://youtu.be/JYbjn4jJ1rA
+
 A system is more than its code. A DeFi protocol runs with a mainnet fork, a database, an indexer
 that fills it and a bot that acts on what the indexer says. A job queue runs with a database,
 workers and the service they call. To test what such a system does when something breaks, you
