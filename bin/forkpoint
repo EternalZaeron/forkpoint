@@ -391,9 +391,22 @@ take_machines() {
     flock "$fd"
     for i in $(seq 0 $((n - 1))); do
       mn=$(jq -r ".machines[$i].name" "$state"); a=$(jq -r ".machines[$i].address" "$state")
-      ( create --once "$(cat "$tmp/disk.$i")" --point "$(jq -r ".machines[$i].point" "$state")" --name "fp-$name-$mn" \
-          --net eth0="$net:$base.${a##*.}" --known-as eth0="$mn" --egress eth0=none $(placed_on "${ON:-}" $((index + i))) \
-          > "$tmp/m.$i" 2>>"$log" && r=0 || r=$?; echo "$r" > "$tmp/rc.$i" ) &
+      ( try=0
+        while :; do
+          create --once "$(cat "$tmp/disk.$i")" --point "$(jq -r ".machines[$i].point" "$state")" --name "fp-$name-$mn" \
+            --net eth0="$net:$base.${a##*.}" --known-as eth0="$mn" --egress eth0=none $(placed_on "${ON:-}" $((index + i))) \
+            > "$tmp/m.$i" 2>"$tmp/err.$i" && r=0 || r=$?
+          cat "$tmp/err.$i" >> "$log"
+          # From virtax 0.1.28 a copy of the point's disk can, now and then, be refused as one that
+          # does not line up with the point, with many copies made at once. A new copy is taken.
+          [ "$r" != 0 ] && [ "$try" -lt 3 ] && grep -q "do not line up" "$tmp/err.$i" || break
+          try=$((try + 1)); old=$(cat "$tmp/disk.$i")
+          vx disk copy "$(jq -r ".machines[$i].disk" "$state")" --name "fp-$name-$mn" --json | jq -er .id > "$tmp/disk.$i.new" \
+            2>>"$log" || break
+          mv "$tmp/disk.$i.new" "$tmp/disk.$i"; vx disk remove "$old" >/dev/null 2>&1 || true
+          echo "copy of $mn's disk refused as not lining up with the point: copied again" >> "$log"
+        done
+        echo "$r" > "$tmp/rc.$i" ) &
     done
     wait
     flock -u "$fd"

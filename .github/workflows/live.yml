@@ -9,7 +9,7 @@ on:
     inputs:
       version:
         description: virtax release
-        default: 0.1.26
+        default: 0.1.28
   push:
     branches: [main]
     paths: [bin/**, guest/**, stacks/**, scenarios/**, test/**, spike/install-virtax.sh, .github/workflows/live.yml]
@@ -26,7 +26,7 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 120
     env:
-      VIRTAX_VERSION: ${{ inputs.version || '0.1.26' }}
+      VIRTAX_VERSION: ${{ inputs.version || '0.1.28' }}
       CRANE_VERSION: v0.22.1
       RPC: https://ethereum-rpc.publicnode.com
       # The runner has 4 processors, and virtax keeps some for the host: no machine asks for more than 2.
